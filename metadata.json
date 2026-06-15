@@ -1,0 +1,6 @@
+{
+  "name": "EduHub",
+  "description": "A modern, student-friendly school management platform with integrated secure school messenger, and specialized dashboards for Students, Teachers, Parents, and School Administrators.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

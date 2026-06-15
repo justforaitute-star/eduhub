@@ -1,0 +1,94 @@
+@import url('https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Lexend", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-slate-905: #0b1329;
+  --color-slate-910: #070d19;
+
+  /* Custom palette derived directly from the IIS Jeddah Crest */
+  --color-indigo-50: #f0f7ff;
+  --color-indigo-100: #e0f0fe;
+  --color-indigo-200: #bae1ff;
+  --color-indigo-300: #7cc9ff;
+  --color-indigo-400: #33a9ff;
+  --color-indigo-500: #0a5ca6; /* Direct Hex of the IIS Jeddah shield blue */
+  --color-indigo-600: #084c8a;
+  --color-indigo-700: #063d70;
+  --color-indigo-800: #042e54;
+  --color-indigo-900: #021a30;
+  --color-indigo-950: #010d1a;
+
+  --color-amber-50: #fffbeb;
+  --color-amber-100: #fef3c7;
+  --color-amber-200: #fde68a;
+  --color-amber-400: #f2b819; /* Direct Hex of the IIS Jeddah shield ribbon gold */
+  --color-amber-500: #dca007;
+  --color-amber-600: #b17a02;
+  --color-amber-700: #8b5b00;
+
+  --color-emerald-55: #f0fdf4;
+  --color-emerald-100: #dcfce7;
+  --color-emerald-250: #bbf7d0;
+  --color-emerald-500: #2f9e44; /* Direct Hex of the IIS Jeddah laurel green */
+  --color-emerald-600: #258135;
+  --color-emerald-700: #1b6227;
+}
+
+/* Custom gorgeous neon/organic theme color pairings if needed */
+.indigo-gradient {
+  background: linear-gradient(135deg, #0a5ca6 0%, #042e54 100%);
+}
+
+.emerald-gradient {
+  background: linear-gradient(135deg, #2f9e44 0%, #1b6227 100%);
+}
+
+.purple-gradient {
+  background: linear-gradient(135deg, #7c3aed 0%, #4c1d95 100%);
+}
+
+.amber-gradient {
+  background: linear-gradient(135deg, #f2b819 0%, #8b5b00 100%);
+}
+
+.rose-gradient {
+  background: linear-gradient(135deg, #e11d48 0%, #4c0519 100%);
+}
+
+/* Custom scrollbar to keep layout clean */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(156, 163, 175, 0.4);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(156, 163, 175, 0.6);
+}
+
+/* Seamless light/dark mode transitioning styles */
+html, body, div, aside, main, header, section, button, h1, h2, h3, h4, h5, h6, p, span, hr, input, select, textarea, a {
+  transition-property: background-color, border-color, color, text-decoration-color, fill, stroke, box-shadow;
+  transition-duration: 400ms;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html {
+  background-color: #f8fafc;
+}
+
+html.dark {
+  background-color: #020617;
+}
+
+
