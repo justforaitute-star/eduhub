@@ -1,0 +1,234 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global deny-by-default safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[A-Za-z0-9_.-]+$');
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidCoords(lat, lng) {
+      return lat is number && lat >= -90 && lat <= 90 && lng is number && lng >= -180 && lng <= 180;
+    }
+
+    function getUserRole() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role
+        : null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == "justforaitute@gmail.com" && request.auth.token.email_verified == true) ||
+        getUserRole() == "admin"
+      );
+    }
+
+    function isStaff() {
+      return isAdmin() || (isSignedIn() && getUserRole() == "teacher");
+    }
+
+    function isDriver() {
+      return isSignedIn() && getUserRole() == "driver";
+    }
+
+    function isValidBusRoute(data) {
+      return data.keys().hasAll(["id", "code", "name", "direction", "stops", "active", "updatedAt"])
+        && data.keys().hasOnly(["id", "code", "name", "color", "direction", "stops", "active", "updatedAt"])
+        && isValidId(data.id)
+        && isValidString(data.code, 2, 24)
+        && isValidString(data.name, 2, 120)
+        && data.direction in ["Morning Pickup", "Afternoon Dismissal"]
+        && data.stops is list && data.stops.size() >= 1 && data.stops.size() <= 25
+        && data.active is bool
+        && isValidString(data.updatedAt, 4, 64);
+    }
+
+    function isValidBusVehicle(data) {
+      return data.keys().hasAll(["id", "busNumber", "routeId", "driverName", "lat", "lng", "status", "lastUpdated"])
+        && data.keys().hasOnly([
+          "id", "busNumber", "plateNumber", "routeId", "driverName", "driverPhone",
+          "attendantName", "capacity", "onboardCount", "lat", "lng", "heading",
+          "speedMph", "status", "nextStopId", "etaMinutes", "delayReason", "lastUpdated"
+        ])
+        && isValidId(data.id)
+        && isValidString(data.busNumber, 2, 32)
+        && isValidId(data.routeId)
+        && isValidString(data.driverName, 2, 80)
+        && isValidCoords(data.lat, data.lng)
+        && data.status in ["En Route", "Approaching Stop", "Delayed", "At Campus Gate", "Parked"]
+        && isValidString(data.lastUpdated, 4, 64)
+        && (!("capacity" in data) || (data.capacity is number && data.capacity >= 1 && data.capacity <= 120))
+        && (!("onboardCount" in data) || (data.onboardCount is number && data.onboardCount >= 0 && data.onboardCount <= 120))
+        && (!("speedMph" in data) || (data.speedMph is number && data.speedMph >= 0 && data.speedMph <= 100));
+    }
+
+    function isValidStudentBusAssignment(data) {
+      return data.keys().hasAll(["id", "studentId", "studentName", "routeId", "busId", "stopId", "boardingStatus", "updatedAt"])
+        && data.keys().hasOnly([
+          "id", "studentId", "studentName", "grade", "division", "parentEmail",
+          "routeId", "busId", "stopId", "boardingStatus", "arrivalAlertEnabled", "updatedAt"
+        ])
+        && isValidId(data.id)
+        && isValidId(data.studentId)
+        && isValidString(data.studentName, 2, 80)
+        && isValidId(data.routeId)
+        && isValidId(data.busId)
+        && isValidId(data.stopId)
+        && data.boardingStatus in ["Waiting at Stop", "Boarded", "Dropped Off", "Absent Today"]
+        && isValidString(data.updatedAt, 4, 64);
+    }
+
+    function isValidRoadBlockReport(data) {
+      return data.keys().hasAll([
+          "id", "busId", "busNumber", "routeId", "driverName", "reportedByUid",
+          "title", "category", "severity", "locationLabel", "lat", "lng", "status", "reportedAt"
+        ])
+        && data.keys().hasOnly([
+          "id", "busId", "busNumber", "routeId", "driverName", "reportedByUid",
+          "title", "category", "severity", "description", "locationLabel", "lat", "lng",
+          "status", "reportedAt", "resolvedAt"
+        ])
+        && isValidId(data.id)
+        && isValidId(data.busId)
+        && isValidString(data.busNumber, 2, 32)
+        && isValidId(data.routeId)
+        && isValidString(data.driverName, 2, 80)
+        && isValidId(data.reportedByUid)
+        && isValidString(data.title, 2, 120)
+        && data.category in ["Road Closure", "Construction", "Accident", "Flooding / Weather", "Police Activity"]
+        && data.severity in ["Critical (Blocked)", "Moderate (Lane Closed)", "Minor Delay"]
+        && (!("description" in data) || isValidString(data.description, 0, 400))
+        && isValidString(data.locationLabel, 2, 160)
+        && isValidCoords(data.lat, data.lng)
+        && data.status in ["Active", "Resolved"]
+        && isValidString(data.reportedAt, 4, 64)
+        && (!("resolvedAt" in data) || isValidString(data.resolvedAt, 0, 64));
+    }
+
+    // Users Collection
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow update: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    // Announcements Collection
+    match /announcements/{announcementId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update: if isSignedIn();
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.createdBy == request.auth.uid);
+    }
+
+    // Assignments Collection
+    match /assignments/{assignmentId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update: if isSignedIn();
+      allow delete: if isAdmin();
+    }
+
+    // Submissions Collection
+    match /submissions/{submissionId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update: if isSignedIn();
+      allow delete: if isAdmin();
+    }
+
+    // School Bus Routes Collection
+    match /busRoutes/{routeId} {
+      allow read: if isSignedIn();
+      allow create: if isAdmin() && isValidBusRoute(request.resource.data) && request.resource.data.id == routeId;
+      allow update: if isAdmin() && isValidBusRoute(request.resource.data) && request.resource.data.id == routeId;
+      allow delete: if isAdmin();
+    }
+
+    // School Bus Vehicles & Live Telemetry Collection
+    match /busVehicles/{vehicleId} {
+      allow read: if isSignedIn();
+      allow create: if isAdmin() && isValidBusVehicle(request.resource.data) && request.resource.data.id == vehicleId;
+      allow update: if isValidBusVehicle(request.resource.data)
+        && request.resource.data.id == vehicleId
+        && (
+          isStaff() ||
+          (isDriver()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              "status", "onboardCount", "lat", "lng", "heading", "speedMph",
+              "nextStopId", "etaMinutes", "delayReason", "lastUpdated"
+            ]))
+        );
+      allow delete: if isAdmin();
+    }
+
+    // Student Bus Assignments & Boarding Status Collection
+    match /studentBusAssignments/{assignmentId} {
+      allow read: if isSignedIn();
+      allow create: if (isStaff() || isDriver() || (isSignedIn() && request.resource.data.studentId == request.auth.uid))
+        && isValidStudentBusAssignment(request.resource.data)
+        && request.resource.data.id == assignmentId;
+      allow update: if isValidStudentBusAssignment(request.resource.data)
+        && request.resource.data.id == assignmentId
+        && (
+          isStaff() ||
+          (isDriver()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              "boardingStatus", "busId", "routeId", "stopId", "updatedAt"
+            ])) ||
+          (isSignedIn()
+            && (resource.data.studentId == request.auth.uid || resource.data.parentEmail == request.auth.token.email)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["boardingStatus", "arrivalAlertEnabled", "updatedAt"]))
+        );
+      allow delete: if isAdmin();
+    }
+
+    // Driver-Submitted Roadblock & Hazard Reports Collection
+    match /roadBlockReports/{reportId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && isValidId(reportId)
+        && isValidRoadBlockReport(request.resource.data)
+        && request.resource.data.id == reportId
+        && request.resource.data.reportedByUid == request.auth.uid
+        && request.resource.data.status == "Active";
+      allow update: if isSignedIn()
+        && isValidId(reportId)
+        && isValidRoadBlockReport(request.resource.data)
+        && request.resource.data.id == reportId
+        && request.resource.data.reportedByUid == resource.data.reportedByUid
+        && request.resource.data.reportedAt == resource.data.reportedAt
+        && (
+          isStaff() ||
+          isDriver() ||
+          (resource.data.reportedByUid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "severity", "description", "resolvedAt"]))
+        );
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.reportedByUid == request.auth.uid);
+    }
+
+    // System state snapshot backup collection
+    match /appState/{stateId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn();
+    }
+  }
+}
+

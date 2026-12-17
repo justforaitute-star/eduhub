@@ -13,14 +13,24 @@ import {
   FileCheck,
   CheckCircle,
   Clock,
-  Trash2
+  Trash2,
+  Bus
 } from "lucide-react";
 import { User, UserRole } from "../types";
+import { Student360ProfileView } from "./Student360ProfileView";
+import { AdminERPView } from "./AdminERPView";
+import { EcosystemAdminCenter } from "./EcosystemAdminCenter";
 
-export const AdminDashboard: React.FC = () => {
-  const { currentUser, users, notes, announcements, addAnnouncement, deleteAnnouncement } = useApp();
+interface AdminDashboardProps {
+  onNavigate?: (view: string, targetId?: string) => void;
+}
+
+export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) => {
+  const { currentUser, users, notes, announcements, addAnnouncement, deleteAnnouncement, triggerPushSimulation } = useApp();
 
   const [filterRole, setFilterRole] = useState<"all" | UserRole>("all");
+  const [adminTab, setAdminTab] = useState<"overview" | "ecosystem" | "erp">("overview");
+  const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
   const [alertTitle, setAlertTitle] = useState("");
   const [alertContent, setAlertContent] = useState("");
   const [isPinned, setIsPinned] = useState(true);
@@ -38,7 +48,7 @@ export const AdminDashboard: React.FC = () => {
   const handlePublishAlert = (e: React.FormEvent) => {
     e.preventDefault();
     if (!alertTitle || !alertContent) {
-      alert("Please fill in notice title and body text.");
+      triggerPushSimulation("⚠️ Missing alert Body", "Please fill in notice title and body text.");
       return;
     }
 
@@ -51,7 +61,7 @@ export const AdminDashboard: React.FC = () => {
 
     setAlertTitle("");
     setAlertContent("");
-    alert("Official administrative alert broadcasted to all EduHub terminals!");
+    triggerPushSimulation("🏫 Administrative Broadcast", "Official administrative alert broadcasted to all terminals!");
   };
 
   return (
@@ -73,15 +83,67 @@ export const AdminDashboard: React.FC = () => {
         </div>
 
         <div className="mt-4 md:mt-0 px-4 py-3 bg-white/10 border border-white/15 rounded-2xl z-10 font-sans">
-          <span className="text-[10px] uppercase font-bold tracking-widest text-purple-200 block">DB Connection</span>
+          <span className="text-[10px] uppercase font-bold tracking-widest text-purple-200 block">Authority Tier</span>
           <span className="text-base font-extrabold text-white flex items-center gap-1.5">
-            <Database className="h-4 w-4 text-green-400" /> Active & Synced
+            <Shield className="h-4 w-4 text-purple-200" /> {currentUser.ecosystemContext?.adminLevel || "SUPER_ADMIN"}
           </span>
-          <span className="text-[10px] text-purple-150 font-mono mt-0.5 block">EduHub Cloud Engine</span>
+          <span className="text-[10px] text-purple-150 font-mono mt-0.5 block">Role Verification &amp; Audit Control</span>
         </div>
       </div>
 
-      {/* CORE SCHOOL SHARING STATS */}
+      {/* ADMIN PERSPECTIVE NAVIGATION */}
+      <div className="flex flex-wrap bg-slate-100 dark:bg-slate-950 p-1.5 rounded-2xl w-max max-w-full border border-slate-200/60 dark:border-slate-800 gap-1">
+        <button
+          onClick={() => { setAdminTab("overview"); setSelectedStudentId(null); }}
+          className={`px-5 py-2 font-sans text-xs font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer flex items-center gap-2 ${
+            adminTab === "overview"
+              ? "bg-white dark:bg-slate-900 text-purple-700 dark:text-purple-400 shadow-xs"
+              : "text-slate-500 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-105"
+          }`}
+        >
+          📣 Overview & Broadcasts
+        </button>
+        <button
+          onClick={() => { setAdminTab("ecosystem"); setSelectedStudentId(null); }}
+          className={`px-5 py-2 font-sans text-xs font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer flex items-center gap-2 ${
+            adminTab === "ecosystem"
+              ? "bg-white dark:bg-slate-900 text-purple-700 dark:text-purple-400 shadow-xs"
+              : "text-slate-500 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-105"
+          }`}
+        >
+          🛡️ Verification &amp; Ecosystem Control
+        </button>
+        <button
+          onClick={() => { setAdminTab("erp"); setSelectedStudentId(null); }}
+          className={`px-5 py-2 font-sans text-xs font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer flex items-center gap-2 relative ${
+            adminTab === "erp"
+              ? "bg-white dark:bg-slate-900 text-purple-700 dark:text-purple-400 shadow-xs"
+              : "text-slate-500 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-105"
+          }`}
+        >
+          💼 Operational ERP Console
+          <span className="absolute -top-1 -right-1 bg-purple-500 text-[8px] text-white px-1.5 py-0.5 rounded-full uppercase scale-85 font-black animate-bounce">
+            Active
+          </span>
+        </button>
+        {onNavigate && (
+          <button
+            type="button"
+            onClick={() => onNavigate("bus")}
+            className="px-5 py-2 font-sans text-xs font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer flex items-center gap-2 text-slate-600 hover:text-purple-700 dark:text-slate-300 dark:hover:text-purple-300 whitespace-nowrap shrink-0"
+          >
+            <Bus className="h-4 w-4 text-amber-500" /> School Bus Fleet Dispatch
+          </button>
+        )}
+      </div>
+
+      {adminTab === "erp" ? (
+        <AdminERPView />
+      ) : adminTab === "ecosystem" ? (
+        <EcosystemAdminCenter />
+      ) : (
+        <>
+          {/* CORE SCHOOL SHARING STATS */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4" id="admin-stats-summary">
         {/* TOTAL MEMBERS */}
         <div className="bg-white dark:bg-slate-900 border border-slate-205 dark:border-slate-800 p-4 rounded-2xl">
@@ -128,6 +190,24 @@ export const AdminDashboard: React.FC = () => {
         </div>
       </div>
 
+      {/* ADMIN LEVEL STUDENT 360 DRILL-DOWN WRAPPER */}
+      {selectedStudentId && (
+        <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 rounded-3xl space-y-4 shadow-sm" id="admin-360-inspect">
+          <div className="flex items-center justify-between pb-3 border-b border-indigo-100 dark:border-slate-800">
+            <span className="text-xs text-purple-600 dark:text-purple-400 font-extrabold uppercase tracking-wide">
+              🛡️ Administrative Master Control • Student 360 Account View
+            </span>
+            <button 
+              onClick={() => setSelectedStudentId(null)}
+              className="text-xs bg-slate-100 hover:bg-slate-150 dark:bg-slate-800 dark:hover:bg-slate-750 px-3 py-1 text-slate-705 dark:text-slate-100 rounded-lg cursor-pointer font-bold transition-all"
+            >
+              Close Account View ✕
+            </button>
+          </div>
+          <Student360ProfileView studentId={selectedStudentId} onBack={() => setSelectedStudentId(null)} />
+        </div>
+      )}
+
       {/* MAIN TWO PANELS: USER ROLES CHECK + ADMINISTRATIVE DISPATCH */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
         
@@ -140,7 +220,7 @@ export const AdminDashboard: React.FC = () => {
 
             {/* Role filtering buttons */}
             <div className="flex flex-wrap gap-1 bg-slate-100 dark:bg-slate-950/80 p-1 rounded-xl text-[10px] font-extrabold font-sans">
-              {(["all", "student", "teacher", "parent", "admin"] as const).map((role) => (
+              {(["all", "student", "teacher", "parent", "driver", "admin"] as const).map((role) => (
                 <button
                   key={role}
                   onClick={() => setFilterRole(role)}
@@ -185,6 +265,14 @@ export const AdminDashboard: React.FC = () => {
                       </p>
                     </div>
                   </div>
+                  {user.role === "student" && (
+                    <button
+                      onClick={() => setSelectedStudentId(user.id)}
+                      className="px-2.5 py-1 bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/40 text-[10px] text-purple-650 dark:text-purple-400 font-extrabold uppercase rounded-md cursor-pointer shrink-0 transition-all border border-purple-100/20"
+                    >
+                      360 Profile
+                    </button>
+                  )}
                 </div>
               );
             })}
@@ -192,64 +280,66 @@ export const AdminDashboard: React.FC = () => {
         </div>
 
         {/* Administrative bulletin creator */}
-        <div className="xl:col-span-5 bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 p-6 rounded-3xl space-y-4" id="admin-notice-publisher">
-          <div className="flex items-center gap-1.5">
-            <Megaphone className="h-4 w-4 text-purple-600" />
-            <h3 className="text-base font-extrabold text-slate-900 dark:text-white">Broadcast Emergency School Notice</h3>
+        <div className="xl:col-span-12 bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 p-6 rounded-3xl space-y-4" id="admin-notice-publisher">
+            <div className="flex items-center gap-1.5">
+              <Megaphone className="h-4 w-4 text-purple-600" />
+              <h3 className="text-base font-extrabold text-slate-900 dark:text-white">Broadcast Emergency School Notice</h3>
+            </div>
+
+            <form onSubmit={handlePublishAlert} className="space-y-4 text-xs font-sans">
+              <div>
+                <label className="block font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
+                  Emergency Alert Subject
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Inclement Weather Alert: Virtual Classes"
+                  value={alertTitle}
+                  onChange={(e) => setAlertTitle(e.target.value)}
+                  className="w-full mt-1.5 px-3 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
+                  Bulletin Specific Details
+                </label>
+                <textarea
+                  rows={4}
+                  required
+                  placeholder="Provide directions, emergency routes, safety drills, or calendar changes expected..."
+                  value={alertContent}
+                  onChange={(e) => setAlertContent(e.target.value)}
+                  className="w-full mt-1.5 p-3 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white leading-relaxed"
+                />
+              </div>
+
+              <label className="flex items-center gap-2 p-3.5 bg-purple-50 dark:bg-purple-950/30 border border-purple-100 dark:border-purple-900 rounded-2xl cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={isPinned}
+                  onChange={(e) => setIsPinned(e.target.checked)}
+                  className="h-4 w-4 text-purple-600 rounded"
+                />
+                <div className="text-left">
+                  <span className="text-xs font-bold text-slate-705 dark:text-slate-300">Pin Alert To Screen Headers</span>
+                  <p className="text-[10px] text-slate-400">Forces alert to stay visible on homepages</p>
+                </div>
+              </label>
+
+              <button
+                type="submit"
+                className="w-full py-3 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-xs"
+              >
+                <Shield className="h-4 w-4" /> Broadcast Administrative Notice
+              </button>
+            </form>
           </div>
 
-          <form onSubmit={handlePublishAlert} className="space-y-4 text-xs font-sans">
-            <div>
-              <label className="block font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
-                Emergency Alert Subject
-              </label>
-              <input
-                type="text"
-                required
-                placeholder="e.g. Inclement Weather Alert: Virtual Classes"
-                value={alertTitle}
-                onChange={(e) => setAlertTitle(e.target.value)}
-                className="w-full mt-1.5 px-3 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white"
-              />
-            </div>
-
-            <div>
-              <label className="block font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
-                Bulletin Specific Details
-              </label>
-              <textarea
-                rows={4}
-                required
-                placeholder="Provide directions, emergency routes, safety drills, or calendar changes expected..."
-                value={alertContent}
-                onChange={(e) => setAlertContent(e.target.value)}
-                className="w-full mt-1.5 p-3 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white leading-relaxed"
-              />
-            </div>
-
-            <label className="flex items-center gap-2 p-3.5 bg-purple-50 dark:bg-purple-950/30 border border-purple-100 dark:border-purple-900 rounded-2xl cursor-pointer">
-              <input
-                type="checkbox"
-                checked={isPinned}
-                onChange={(e) => setIsPinned(e.target.checked)}
-                className="h-4 w-4 text-purple-600 rounded"
-              />
-              <div className="text-left">
-                <span className="text-xs font-bold text-slate-705 dark:text-slate-300">Pin Alert To Screen Headers</span>
-                <p className="text-[10px] text-slate-400">Forces alert to stay visible on homepages</p>
-              </div>
-            </label>
-
-            <button
-              type="submit"
-              className="w-full py-3 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-xs"
-            >
-              <Shield className="h-4 w-4" /> Broadcast Administrative Notice
-            </button>
-          </form>
         </div>
-
-      </div>
-    </div>
+      </>
+    )}
+  </div>
   );
 };

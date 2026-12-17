@@ -10,10 +10,84 @@ export const INITIAL_USERS: User[] = [
     arkId: "STU-10234",
     studentInfo: {
       email: "student@eduhub.com",
+      phone: "+1 (555) 321-9876",
+      address: "415 Pinecrest Blvd, Sector 7, Commonwealth",
+      dob: "2010-02-14",
       grade: "Grade 11",
+      division: "A",
       rollNumber: "EH-2026-089",
       attendance: 94.2,
-      gpa: 3.84
+      gpa: 3.84,
+      parents: [
+        {
+          name: "Michael Johnson",
+          email: "parent@eduhub.com",
+          phone: "+1 (555) 438-9911",
+          relation: "Father"
+        }
+      ],
+      documents: [
+        {
+          id: "doc-1",
+          name: "Academic_Consent_Form_2026.pdf",
+          category: "Permission Slip",
+          uploadedAt: "2026-01-10",
+          size: "420 KB"
+        },
+        {
+          id: "doc-2",
+          name: "Term_1_Transcript_Official.pdf",
+          category: "Report Card",
+          uploadedAt: "2026-03-15",
+          size: "1.2 MB"
+        }
+      ],
+      communications: [
+        {
+          id: "com-1",
+          date: "2026-05-14",
+          teacherName: "Dr. Sarah Marcus",
+          channel: "Portal Message",
+          summary: "Discussed extra research ideas in mechanics of gravity. Alex is showing immense interest."
+        },
+        {
+          id: "com-2",
+          date: "2026-06-02",
+          teacherName: "Dr. Sarah Marcus",
+          channel: "Email",
+          summary: "Reminded about upcoming laboratory worksheet submissions."
+        }
+      ],
+      timeline: [
+        {
+          id: "tl-1",
+          date: "2025-09-01",
+          title: "Grade 11 Enrolled",
+          description: "Alex enrolled into division A with AP focus tracks.",
+          type: "enrollment"
+        },
+        {
+          id: "tl-2",
+          date: "2026-02-18",
+          title: "Math Olympiad Recognition",
+          description: "Earned 2nd runner up in inter-school mathematics conference.",
+          type: "achievement"
+        },
+        {
+          id: "tl-3",
+          date: "2026-03-20",
+          title: "First-Term Report Card Issued",
+          description: "Achieved term GPA of 3.86. Excellent remarks.",
+          type: "academic"
+        },
+        {
+          id: "tl-4",
+          date: "2026-05-10",
+          title: "Brief Sickness Leave",
+          description: "Reported absent due to medical flu. Sick note uploaded.",
+          type: "attendance"
+        }
+      ]
     }
   },
   {
@@ -55,6 +129,22 @@ export const INITIAL_USERS: User[] = [
       email: "admin@eduhub.com",
       department: "Main Administration Office",
       permissions: ["MANAGE_USERS", "BROADCAST_ALERTS", "CURRICULUM_SETUP"]
+    }
+  },
+  {
+    id: "driver1",
+    email: "driver@eduhub.com",
+    name: "Marcus Vance",
+    role: "driver",
+    avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=200&auto=format&fit=crop",
+    arkId: "DRV-00104",
+    driverInfo: {
+      email: "driver@eduhub.com",
+      busId: "bus-104",
+      busNumber: "BUS-104",
+      routeId: "route-north",
+      licenseNumber: "CDL-CA-88421",
+      phone: "+1 (650) 555-0148"
     }
   }
 ];
@@ -760,4 +850,564 @@ export const INITIAL_FLASHCARDS: Flashcard[] = [
     easeFactor: 2.5
   }
 ];
+
+export const INITIAL_ERP_INVOICES = [
+  {
+    id: "inv-1",
+    studentId: "student1",
+    studentName: "Alex Johnson",
+    category: "Tuition Fee" as const,
+    amount: 1500,
+    dueDate: "2026-06-30",
+    issuedDate: "2026-06-01",
+    status: "Unpaid" as const
+  },
+  {
+    id: "inv-2",
+    studentId: "student1",
+    studentName: "Alex Johnson",
+    category: "Lab Fee" as const,
+    amount: 120,
+    dueDate: "2026-06-15",
+    issuedDate: "2026-06-01",
+    status: "Paid" as const,
+    paymentMethod: "Credit Card" as const,
+    transactionId: "TXN-778912304",
+    paidAt: "2026-06-10"
+  },
+  {
+    id: "inv-3",
+    studentId: "student1",
+    studentName: "Alex Johnson",
+    category: "Athletics Fee" as const,
+    amount: 75,
+    dueDate: "2026-05-15",
+    issuedDate: "2026-05-01",
+    status: "Paid" as const,
+    paymentMethod: "Bank Transfer" as const,
+    transactionId: "TXN-109283742",
+    paidAt: "2026-05-12"
+  },
+  {
+    id: "inv-4",
+    studentId: "student1",
+    studentName: "Alex Johnson",
+    category: "Library Fee" as const,
+    amount: 25,
+    dueDate: "2026-04-10",
+    issuedDate: "2026-04-01",
+    status: "Paid" as const,
+    paymentMethod: "Digital Wallet" as const,
+    transactionId: "TXN-293847291",
+    paidAt: "2026-04-05"
+  },
+  {
+    id: "inv-5",
+    studentId: "student_doe",
+    studentName: "Michael Doe",
+    category: "Tuition Fee" as const,
+    amount: 1500,
+    dueDate: "2026-05-30",
+    issuedDate: "2026-05-01",
+    status: "Overdue" as const
+  }
+];
+
+export const INITIAL_ERP_TIMETABLE_SLOTS = [
+  {
+    id: "slot-1",
+    subjectId: "subj-phys",
+    subjectName: "AP Physics: Mechanics",
+    teacherId: "teacher1",
+    teacherName: "Dr. Sarah Marcus",
+    dayOfWeek: "Monday" as const,
+    timeSlot: "08:30 AM - 09:50 AM",
+    room: "Lab Room 402",
+    grade: "Grade 11",
+    division: "A"
+  },
+  {
+    id: "slot-2",
+    subjectId: "subj-chem",
+    subjectName: "Organic Chemistry",
+    teacherId: "teacher1",
+    teacherName: "Dr. Sarah Marcus",
+    dayOfWeek: "Monday" as const,
+    timeSlot: "10:10 AM - 11:30 AM",
+    room: "Chem Hall B",
+    grade: "Grade 11",
+    division: "A"
+  },
+  {
+    id: "slot-3",
+    subjectId: "subj-math",
+    subjectName: "Advanced Calculus BC",
+    teacherId: "teacher1",
+    teacherName: "Dr. Sarah Marcus",
+    dayOfWeek: "Monday" as const,
+    timeSlot: "12:30 PM - 01:50 PM",
+    room: "Room 109",
+    grade: "Grade 11",
+    division: "A"
+  },
+  {
+    id: "slot-4",
+    subjectId: "subj-lit",
+    subjectName: "World Literature Honors",
+    teacherId: "teacher2",
+    teacherName: "Prof. Arthur Pendelton",
+    dayOfWeek: "Monday" as const,
+    timeSlot: "02:10 PM - 03:30 PM",
+    room: "Library West Wing",
+    grade: "Grade 11",
+    division: "A"
+  },
+  {
+    id: "slot-5",
+    subjectId: "subj-phys",
+    subjectName: "AP Physics: Mechanics",
+    teacherId: "teacher1",
+    teacherName: "Dr. Sarah Marcus",
+    dayOfWeek: "Wednesday" as const,
+    timeSlot: "08:30 AM - 09:50 AM",
+    room: "Lab Room 402",
+    grade: "Grade 11",
+    division: "A"
+  },
+  {
+    id: "slot-6",
+    subjectId: "subj-chem",
+    subjectName: "Organic Chemistry",
+    teacherId: "teacher1",
+    teacherName: "Dr. Sarah Marcus",
+    dayOfWeek: "Wednesday" as const,
+    timeSlot: "10:10 AM - 11:30 AM",
+    room: "Chem Hall B",
+    grade: "Grade 11",
+    division: "A"
+  },
+  {
+    id: "slot-7",
+    subjectId: "subj-math",
+    subjectName: "Advanced Calculus BC",
+    teacherId: "teacher1",
+    teacherName: "Dr. Sarah Marcus",
+    dayOfWeek: "Friday" as const,
+    timeSlot: "12:30 PM - 01:50 PM",
+    room: "Room 109",
+    grade: "Grade 11",
+    division: "A"
+  },
+  {
+    id: "slot-8",
+    subjectId: "subj-lit",
+    subjectName: "World Literature Honors",
+    teacherId: "teacher2",
+    teacherName: "Prof. Arthur Pendelton",
+    dayOfWeek: "Friday" as const,
+    timeSlot: "02:10 PM - 03:30 PM",
+    room: "Library West Wing",
+    grade: "Grade 11",
+    division: "A"
+  }
+];
+
+export const INITIAL_ERP_PAYROLL = [
+  {
+    id: "pay-1",
+    teacherId: "teacher1",
+    teacherName: "Dr. Sarah Marcus",
+    month: "May 2026",
+    baseSalary: 4500,
+    allowances: 350,
+    deductions: 480,
+    status: "Paid" as const,
+    releasedAt: "2026-05-25",
+    paidAt: "2026-05-28",
+    transactionId: "TXN-PR-5520194"
+  },
+  {
+    id: "pay-2",
+    teacherId: "teacher1",
+    teacherName: "Dr. Sarah Marcus",
+    month: "June 2026",
+    baseSalary: 4500,
+    allowances: 350,
+    deductions: 480,
+    status: "Released" as const,
+    releasedAt: "2026-06-15"
+  },
+  {
+    id: "pay-3",
+    teacherId: "teacher2",
+    teacherName: "Prof. Arthur Pendelton",
+    month: "June 2026",
+    baseSalary: 5200,
+    allowances: 500,
+    deductions: 620,
+    status: "Draft" as const
+  }
+];
+
+export const INITIAL_ERP_REPORT_CARDS = [
+  {
+    id: "rc-1",
+    studentId: "student1",
+    studentName: "Alex Johnson",
+    rollNumber: "EH-2026-001",
+    grade: "Grade 11",
+    division: "A",
+    term: "Term 1" as const,
+    cumulativeGPA: 3.82,
+    remarks: "Alex has shown exceptional rigor in analytical reasoning, excelling in mathematical and scientific investigations.",
+    status: "Published" as const,
+    publishedAt: "2026-02-15",
+    courses: [
+      {
+        subjectId: "subj-math",
+        subjectName: "Advanced Calculus BC",
+        subjectCode: "MTH-401",
+        classTestsScore: 95,
+        midtermScore: 92,
+        finalExamScore: 96,
+        weightedOverall: 95,
+        letterGrade: "A+",
+        gpaPoints: 4.0
+      },
+      {
+        subjectId: "subj-phys",
+        subjectName: "AP Physics: Mechanics",
+        subjectCode: "PHY-301",
+        classTestsScore: 88,
+        midtermScore: 90,
+        finalExamScore: 94,
+        weightedOverall: 92,
+        letterGrade: "A",
+        gpaPoints: 3.9
+      },
+      {
+        subjectId: "subj-chem",
+        subjectName: "Organic Chemistry",
+        subjectCode: "CHM-202",
+        classTestsScore: 84,
+        midtermScore: 88,
+        finalExamScore: 85,
+        weightedOverall: 86,
+        letterGrade: "B+",
+        gpaPoints: 3.5
+      },
+      {
+        subjectId: "subj-lit",
+        subjectName: "World Literature Honors",
+        subjectCode: "LIT-112",
+        classTestsScore: 92,
+        midtermScore: 95,
+        finalExamScore: 91,
+        weightedOverall: 93,
+        letterGrade: "A",
+        gpaPoints: 3.9
+      }
+    ]
+  }
+];
+
+export const INITIAL_BUS_ROUTES = [
+  {
+    id: "route-north",
+    code: "RT-104",
+    name: "North Corridor Express",
+    color: "#4f46e5",
+    direction: "Morning Pickup" as const,
+    active: true,
+    updatedAt: "2026-06-15T07:30:00Z",
+    stops: [
+      {
+        id: "stop-n1",
+        name: "Menlo Oak Transit Hub",
+        address: "El Camino Real & Oak Grove Ave",
+        lat: 37.4547,
+        lng: -122.1817,
+        scheduledTime: "07:20 AM",
+        order: 1
+      },
+      {
+        id: "stop-n2",
+        name: "University Station Stop",
+        address: "University Ave & Alma St",
+        lat: 37.4435,
+        lng: -122.1649,
+        scheduledTime: "07:32 AM",
+        order: 2
+      },
+      {
+        id: "stop-n3",
+        name: "Middlefield Commons",
+        address: "Middlefield Rd & Addison Ave",
+        lat: 37.4441,
+        lng: -122.1489,
+        scheduledTime: "07:44 AM",
+        order: 3
+      },
+      {
+        id: "stop-n4",
+        name: "EduHub Main Campus Gate A",
+        address: "Embarcadero Rd & El Camino Real",
+        lat: 37.4377,
+        lng: -122.1558,
+        scheduledTime: "08:00 AM",
+        order: 4
+      }
+    ]
+  },
+  {
+    id: "route-south",
+    code: "RT-208",
+    name: "South Hills Shuttle",
+    color: "#059669",
+    direction: "Morning Pickup" as const,
+    active: true,
+    updatedAt: "2026-06-15T07:35:00Z",
+    stops: [
+      {
+        id: "stop-s1",
+        name: "Charleston Meadow Bay",
+        address: "Charleston Rd & Middlefield Rd",
+        lat: 37.4209,
+        lng: -122.1213,
+        scheduledTime: "07:25 AM",
+        order: 1
+      },
+      {
+        id: "stop-s2",
+        name: "California Ave Plaza",
+        address: "California Ave & Park Blvd",
+        lat: 37.4292,
+        lng: -122.1422,
+        scheduledTime: "07:38 AM",
+        order: 2
+      },
+      {
+        id: "stop-s3",
+        name: "Oregon Expressway Gate",
+        address: "Oregon Expy & Waverley St",
+        lat: 37.4337,
+        lng: -122.1449,
+        scheduledTime: "07:49 AM",
+        order: 3
+      },
+      {
+        id: "stop-s4",
+        name: "EduHub Main Campus Gate B",
+        address: "Embarcadero Rd & El Camino Real",
+        lat: 37.4377,
+        lng: -122.1558,
+        scheduledTime: "08:02 AM",
+        order: 4
+      }
+    ]
+  },
+  {
+    id: "route-west",
+    code: "RT-312",
+    name: "West Ridge Athletic Loop",
+    color: "#d97706",
+    direction: "Afternoon Dismissal" as const,
+    active: true,
+    updatedAt: "2026-06-15T07:40:00Z",
+    stops: [
+      {
+        id: "stop-w1",
+        name: "EduHub Main Campus Gate A",
+        address: "Embarcadero Rd & El Camino Real",
+        lat: 37.4377,
+        lng: -122.1558,
+        scheduledTime: "03:35 PM",
+        order: 1
+      },
+      {
+        id: "stop-w2",
+        name: "Arboretum Science Annex",
+        address: "Galvez St & Arboretum Rd",
+        lat: 37.4366,
+        lng: -122.1643,
+        scheduledTime: "03:45 PM",
+        order: 2
+      },
+      {
+        id: "stop-w3",
+        name: "Sand Hill Junction",
+        address: "Sand Hill Rd & Arboretum Rd",
+        lat: 37.4423,
+        lng: -122.1726,
+        scheduledTime: "03:58 PM",
+        order: 3
+      },
+      {
+        id: "stop-w4",
+        name: "Alameda Highlands Stop",
+        address: "Santa Cruz Ave & Junipero Serra Blvd",
+        lat: 37.4316,
+        lng: -122.1897,
+        scheduledTime: "04:12 PM",
+        order: 4
+      }
+    ]
+  }
+];
+
+export const INITIAL_BUS_VEHICLES = [
+  {
+    id: "bus-104",
+    busNumber: "BUS-104",
+    plateNumber: "EDU-4092",
+    routeId: "route-north",
+    driverName: "Marcus Vance",
+    driverPhone: "+1 (650) 555-0148",
+    attendantName: "Elena Morales",
+    capacity: 42,
+    onboardCount: 24,
+    lat: 37.4438,
+    lng: -122.1569,
+    heading: 95,
+    speedMph: 26,
+    status: "En Route" as const,
+    nextStopId: "stop-n3",
+    etaMinutes: 4,
+    lastUpdated: "2026-06-15T07:40:00Z"
+  },
+  {
+    id: "bus-208",
+    busNumber: "BUS-208",
+    plateNumber: "EDU-8120",
+    routeId: "route-south",
+    driverName: "Diane Holloway",
+    driverPhone: "+1 (650) 555-0192",
+    attendantName: "Samuel Chen",
+    capacity: 38,
+    onboardCount: 19,
+    lat: 37.4292,
+    lng: -122.1422,
+    heading: 330,
+    speedMph: 18,
+    status: "Approaching Stop" as const,
+    nextStopId: "stop-s3",
+    etaMinutes: 3,
+    lastUpdated: "2026-06-15T07:40:00Z"
+  },
+  {
+    id: "bus-312",
+    busNumber: "BUS-312",
+    plateNumber: "EDU-3315",
+    routeId: "route-west",
+    driverName: "Victor Alvarez",
+    driverPhone: "+1 (650) 555-0164",
+    attendantName: "Priya Nair",
+    capacity: 40,
+    onboardCount: 0,
+    lat: 37.4377,
+    lng: -122.1558,
+    heading: 245,
+    speedMph: 0,
+    status: "At Campus Gate" as const,
+    nextStopId: "stop-w2",
+    etaMinutes: 10,
+    lastUpdated: "2026-06-15T07:40:00Z"
+  }
+];
+
+export const INITIAL_STUDENT_BUS_ASSIGNMENTS = [
+  {
+    id: "sba-student1",
+    studentId: "student1",
+    studentName: "Alex Johnson",
+    grade: "Grade 11",
+    division: "A",
+    parentEmail: "parent@eduhub.com",
+    routeId: "route-north",
+    busId: "bus-104",
+    stopId: "stop-n3",
+    boardingStatus: "Waiting at Stop" as const,
+    arrivalAlertEnabled: true,
+    updatedAt: "2026-06-15T07:35:00Z"
+  },
+  {
+    id: "sba-student_doe",
+    studentId: "student_doe",
+    studentName: "Michael Doe",
+    grade: "Grade 11",
+    division: "A",
+    parentEmail: "parent.doe@eduhub.com",
+    routeId: "route-south",
+    busId: "bus-208",
+    stopId: "stop-s2",
+    boardingStatus: "Boarded" as const,
+    arrivalAlertEnabled: true,
+    updatedAt: "2026-06-15T07:38:00Z"
+  },
+  {
+    id: "sba-student_maya",
+    studentId: "student_maya",
+    studentName: "Maya Patel",
+    grade: "Grade 11",
+    division: "A",
+    parentEmail: "patel.family@eduhub.com",
+    routeId: "route-north",
+    busId: "bus-104",
+    stopId: "stop-n1",
+    boardingStatus: "Boarded" as const,
+    arrivalAlertEnabled: true,
+    updatedAt: "2026-06-15T07:25:00Z"
+  },
+  {
+    id: "sba-student_liam",
+    studentId: "student_liam",
+    studentName: "Liam Chen",
+    grade: "Grade 10",
+    division: "B",
+    parentEmail: "chen.family@eduhub.com",
+    routeId: "route-north",
+    busId: "bus-104",
+    stopId: "stop-n2",
+    boardingStatus: "Waiting at Stop" as const,
+    arrivalAlertEnabled: true,
+    updatedAt: "2026-06-15T07:31:00Z"
+  },
+  {
+    id: "sba-student_sofia",
+    studentId: "student_sofia",
+    studentName: "Sofia Alvarez",
+    grade: "Grade 12",
+    division: "A",
+    parentEmail: "alvarez.family@eduhub.com",
+    routeId: "route-north",
+    busId: "bus-104",
+    stopId: "stop-n2",
+    boardingStatus: "Waiting at Stop" as const,
+    arrivalAlertEnabled: false,
+    updatedAt: "2026-06-15T07:32:00Z"
+  }
+];
+
+export const INITIAL_ROAD_BLOCK_REPORTS = [
+  {
+    id: "rb-sample-1",
+    busId: "bus-208",
+    busNumber: "BUS-208",
+    routeId: "route-south",
+    driverName: "Diane Holloway",
+    reportedByUid: "driver-208",
+    title: "Utility Trench Lane Closure",
+    category: "Construction" as const,
+    severity: "Moderate (Lane Closed)" as const,
+    description: "Northbound right lane blocked near Oregon Expy & Waverley St; minor detour via Bryant St.",
+    locationLabel: "Oregon Expy & Waverley St",
+    lat: 37.4337,
+    lng: -122.1449,
+    status: "Active" as const,
+    reportedAt: "2026-06-15T07:36:00Z"
+  }
+];
+
+
+
 

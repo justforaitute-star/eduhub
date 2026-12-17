@@ -44,7 +44,7 @@ export const FlashcardDeck: React.FC = () => {
   const handleCreateFlashcard = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newFCQuestion.trim() || !newFCAnswer.trim() || !newFCSubjectId) {
-      alert("Please provide a question, an answer, and assign a subject course.");
+      triggerPushSimulation("⚠️ Missing Details", "Please provide a question, an answer, and assign a subject course.");
       return;
     }
     addFlashcard({

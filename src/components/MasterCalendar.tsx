@@ -160,7 +160,7 @@ export const MasterCalendar: React.FC = () => {
   const handleCreateEvent = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newEventTitle.trim()) {
-      alert("Please specify an event title");
+      triggerPushSimulation("⚠️ Missing Event Title", "Please specify an event title first.");
       return;
     }
     addEvent({

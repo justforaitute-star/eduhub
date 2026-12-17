@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useApp } from "../AppContext";
+import { auth, authFetch } from "../firebase";
 import { 
   Briefcase, 
   UploadCloud, 
@@ -16,11 +17,18 @@ import {
   Check, 
   BookOpen,
   Calendar,
-  AlertCircle
+  AlertCircle,
+  X,
+  Bus
 } from "lucide-react";
 import { Note, Assignment, Announcement, FileType } from "../types";
+import { Student360ProfileView } from "./Student360ProfileView";
 
-export const TeacherDashboard: React.FC = () => {
+interface TeacherDashboardProps {
+  onNavigate?: (view: string, targetId?: string) => void;
+}
+
+export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ onNavigate }) => {
   const { 
     currentUser, 
     subjects, 
@@ -40,10 +48,22 @@ export const TeacherDashboard: React.FC = () => {
     editAnnouncement,
     deleteAnnouncement,
     users,
-    updateProfile
+    updateProfile,
+    triggerPushSimulation,
+    erpTimetableSlots,
+    erpPayrolls
   } = useApp();
 
-  const [activeTab, setActiveTab] = useState<"notes" | "assignments" | "announcements" | "students">("notes");
+  const [activeTab, setActiveTab] = useState<"notes" | "assignments" | "announcements" | "students" | "attendance" | "payroll">("notes");
+  const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
+
+  // ATTENDANCE TAKING FORM STATES
+  const [attendanceDate, setAttendanceDate] = useState("2026-06-17");
+  const [attendanceSubject, setAttendanceSubject] = useState("subj-phys");
+  const [attendanceNotes, setAttendanceNotes] = useState("");
+  const [attendanceRecords, setAttendanceRecords] = useState<Record<string, "Present" | "Absent" | "Late">>({});
+  const [isAttendanceSubmitted, setIsAttendanceSubmitted] = useState(false);
+  const [classFilter, setClassFilter] = useState<"all" | "A" | "B">("all");
 
   // EDIT ID TRACKERS
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
@@ -93,6 +113,20 @@ export const TeacherDashboard: React.FC = () => {
 
   const [attendanceEditId, setAttendanceEditId] = useState<string | null>(null);
   const [attendanceValue, setAttendanceValue] = useState(90);
+  const [catalogClasses, setCatalogClasses] = useState<Array<{ id: string; code: string; grade: string; division: string }>>([]);
+  const [selectedTargetClassId, setSelectedTargetClassId] = useState<string>("");
+
+  useEffect(() => {
+    fetch("/api/ecosystem/catalog")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.classes?.length) {
+          setCatalogClasses(d.classes);
+          setSelectedTargetClassId((prev) => prev || d.classes[0].id);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   if (!currentUser || currentUser.role !== "teacher") return null;
 
@@ -110,7 +144,7 @@ export const TeacherDashboard: React.FC = () => {
   const handleNoteSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!noteTitle || !noteDesc || !noteChapter) {
-      alert("Please fill in Note title, chapter, and basic summary.");
+      triggerPushSimulation("⚠️ Validation Failed", "Please fill in the Note title, chapter, and basic summary.");
       return;
     }
 
@@ -144,10 +178,24 @@ export const TeacherDashboard: React.FC = () => {
     if (editingNoteId) {
       editNote(editingNoteId, notePayload);
       setEditingNoteId(null);
-      alert("Note successfully updated!");
+      triggerPushSimulation("📝 Slide/Note Updated", "Course slide or worksheets updated successfully.");
     } else {
       addNote(notePayload);
-      alert("Note successfully compiled and linked to online library!");
+      if (auth.currentUser) {
+        void authFetch("/api/ecosystem/academic/notes", {
+          method: "POST",
+          body: JSON.stringify({
+            title: noteTitle,
+            description: noteDesc,
+            subjectId: noteSubjectId,
+            classId: selectedTargetClassId || null,
+            chapter: noteChapter,
+            contentMarkdown: notePayload.contentMarkdown,
+            visibleToParents: true,
+          }),
+        }).catch(() => {});
+      }
+      triggerPushSimulation("📚 Materials Shared", "Course materials compiled and linked to Student online library!");
     }
 
     // Clear states
@@ -166,7 +214,7 @@ export const TeacherDashboard: React.FC = () => {
   const handleAssignmentSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!assignTitle || !assignDesc) {
-      alert("Please write an assignment title and description.");
+      triggerPushSimulation("⚠️ Missing Fields", "Please write an assignment title and description.");
       return;
     }
     
@@ -191,10 +239,24 @@ export const TeacherDashboard: React.FC = () => {
     if (editingAssignId) {
       editAssignment(editingAssignId, assignPayload);
       setEditingAssignId(null);
-      alert("Assignment successfully updated!");
+      triggerPushSimulation("📝 Homework Edited", "Assignment successfully updated!");
     } else {
       createAssignment(assignPayload);
-      alert("Assignment successfully published to Student desks!");
+      if (auth.currentUser) {
+        void authFetch("/api/ecosystem/academic/assignments", {
+          method: "POST",
+          body: JSON.stringify({
+            title: assignTitle,
+            description: assignDesc,
+            subjectId: assignSubjId,
+            classId: selectedTargetClassId || null,
+            dueDate: assignDueDate,
+            points: Number(assignPoints),
+            chapter: assignChapter,
+          }),
+        }).catch(() => {});
+      }
+      triggerPushSimulation("🎯 Homework Published", "Assignment successfully published to Student desks!");
     }
 
     setAssignTitle("");
@@ -211,7 +273,7 @@ export const TeacherDashboard: React.FC = () => {
   const handleAnnouncementSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!annTitle || !annContent) {
-      alert("Please write a bulletin heading and content.");
+      triggerPushSimulation("⚠️ Missing Body", "Please write a bulletin heading and content.");
       return;
     }
 
@@ -230,10 +292,10 @@ export const TeacherDashboard: React.FC = () => {
     if (editingAnnId) {
       editAnnouncement(editingAnnId, annPayload);
       setEditingAnnId(null);
-      alert("Notice bulletin successfully updated!");
+      triggerPushSimulation("📢 notice Updated", "Notice bulletin successfully updated!");
     } else {
       addAnnouncement(annPayload);
-      alert("Notice successfully broadcasted across classroom channels!");
+      triggerPushSimulation("📣 Bulletin Broadcasted", "Notice successfully broadcasted across classroom channels!");
     }
 
     setAnnTitle("");
@@ -248,14 +310,14 @@ export const TeacherDashboard: React.FC = () => {
   // Grading execution
   const executeGrading = (id: string) => {
     if (!gradingScore.trim()) {
-      alert("Please provide a running grade score (e.g. A, 45/50).");
+      triggerPushSimulation("⚠️ Missing Score", "Please provide a running grade score (e.g. A, 45/50).");
       return;
     }
     gradeAssignment(id, gradingScore, gradingFeedback);
     setGradingAssignId(null);
     setGradingScore("");
     setGradingFeedback("");
-    alert("Student report updated and grades published.");
+    triggerPushSimulation("🎓 Grades Published", "Student report updated and grades published.");
   };
 
   const handleUpdateAttendance = (studentId: string) => {
@@ -268,6 +330,106 @@ export const TeacherDashboard: React.FC = () => {
       updateProfile(studentId, { studentInfo: updatedInfo });
       setAttendanceEditId(null);
     }
+  };
+
+  const filteredStudentsForAttendance = enrolledStudents.filter(u => {
+    if (classFilter === "all") return true;
+    return u.studentInfo?.division === classFilter;
+  });
+
+  const handleMarkAll = (status: "Present" | "Absent" | "Late") => {
+    const updated: Record<string, "Present" | "Absent" | "Late"> = {};
+    filteredStudentsForAttendance.forEach(s => {
+      updated[s.id] = status;
+    });
+    setAttendanceRecords(updated);
+  };
+
+  const getStudentStatus = (studentId: string) => {
+    return attendanceRecords[studentId] || "Present";
+  };
+
+  const setStudentStatus = (studentId: string, status: "Present" | "Absent" | "Late") => {
+    setAttendanceRecords(prev => ({
+      ...prev,
+      [studentId]: status
+    }));
+  };
+
+  const handleSaveAttendanceSheet = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    // Find subject name
+    const subjectObj = subjects.find(s => s.id === attendanceSubject);
+    const subjectName = subjectObj?.name || "Academic Class";
+    
+    let presentCount = 0;
+    let absentCount = 0;
+    let lateCount = 0;
+
+    filteredStudentsForAttendance.forEach(student => {
+      if (!student.studentInfo) return;
+      const status = getStudentStatus(student.id);
+      
+      if (status === "Present") presentCount++;
+      if (status === "Absent") absentCount++;
+      if (status === "Late") lateCount++;
+
+      // Adjust cumulative attendance percentage
+      const currentRate = student.studentInfo.attendance || 90;
+      let newRate = currentRate;
+      if (status === "Present") {
+        newRate = Math.min(100, Number((currentRate + 0.3).toFixed(1)));
+      } else if (status === "Absent") {
+        newRate = Math.max(0, Number((currentRate - 1.4).toFixed(1)));
+      } else if (status === "Late") {
+        newRate = Math.min(100, Math.max(0, Number((currentRate - 0.2).toFixed(1))));
+      }
+
+      // Build new timeline event
+      const timelineEvent = {
+        id: `timeline-att-${Date.now()}-${student.id}`,
+        date: attendanceDate,
+        title: `📅 Attendance Marked: ${status}`,
+        description: `Marked ${status} in ${subjectName} class by instructor ${currentUser.name}. Remarks: ${attendanceNotes || "None"}`,
+        type: "attendance" as const
+      };
+
+      const existingTimeline = student.studentInfo.timeline || [];
+      const updatedTimeline = [timelineEvent, ...existingTimeline];
+
+      const updatedInfo = {
+        ...student.studentInfo,
+        attendance: newRate,
+        timeline: updatedTimeline
+      };
+
+      updateProfile(student.id, { studentInfo: updatedInfo });
+
+      if (auth.currentUser && student.ecosystemContext?.studentId && selectedTargetClassId) {
+        void authFetch("/api/ecosystem/academic/attendance", {
+          method: "POST",
+          body: JSON.stringify({
+            studentId: student.ecosystemContext.studentId,
+            classId: selectedTargetClassId,
+            date: attendanceDate,
+            status: status.toUpperCase(),
+            remarks: attendanceNotes || "",
+          }),
+        }).catch(() => {});
+      }
+    });
+
+    setIsAttendanceSubmitted(true);
+    triggerPushSimulation(
+      "📋 Attendance Sheets Finalized", 
+      `Successfully logged attendance for ${subjectName}. Present: ${presentCount}, Absent: ${absentCount}, Late: ${lateCount}.`
+    );
+
+    setTimeout(() => {
+      setIsAttendanceSubmitted(false);
+      setAttendanceNotes("");
+    }, 4500);
   };
 
   return (
@@ -306,6 +468,15 @@ export const TeacherDashboard: React.FC = () => {
               {assignments.filter(a => a.submitted && !a.gradeScore).length} pending
             </span>
           </div>
+          {onNavigate && (
+            <button
+              type="button"
+              onClick={() => onNavigate("bus")}
+              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+            >
+              <Bus className="h-4 w-4" /> Bus Dismissal Monitor
+            </button>
+          )}
         </div>
       </div>
 
@@ -337,6 +508,20 @@ export const TeacherDashboard: React.FC = () => {
           className={`px-5 py-3 text-xs font-bold whitespace-nowrap border-b-2 flex items-center gap-2 transition-all cursor-pointer ${activeTab === "students" ? "border-emerald-600 text-emerald-600 dark:text-emerald-400 font-extrabold" : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-250"}`}
         >
           <Users className="h-4 w-4" /> Student Roster & Roll Call
+        </button>
+
+        <button
+          onClick={() => setActiveTab("attendance")}
+          className={`px-5 py-3 text-xs font-bold whitespace-nowrap border-b-2 flex items-center gap-2 transition-all cursor-pointer ${activeTab === "attendance" ? "border-emerald-600 text-emerald-600 dark:text-emerald-400 font-extrabold" : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-250"}`}
+        >
+          <Calendar className="h-4 w-4" /> Take Daily Attendance
+        </button>
+
+        <button
+          onClick={() => setActiveTab("payroll")}
+          className={`px-5 py-3 text-xs font-bold whitespace-nowrap border-b-2 flex items-center gap-2 transition-all cursor-pointer ${activeTab === "payroll" ? "border-emerald-600 text-emerald-600 dark:text-emerald-400 font-extrabold" : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-250"}`}
+        >
+          <Briefcase className="h-4 w-4" /> My Schedule & Payroll
         </button>
       </div>
 
@@ -978,7 +1163,7 @@ export const TeacherDashboard: React.FC = () => {
                                 const rating = scNode?.value || "N/A";
                                 const summary = coNode?.value || "Completed evaluation.";
                                 gradeAssignmentTracked(subm.id, rating, summary);
-                                alert(`Hand-In graded for ${subm.studentName}: ${rating}!`);
+                                triggerPushSimulation("✍️ Grading Recorded", `Hand-In graded for ${subm.studentName}: ${rating}!`);
                               }}
                               className="w-full py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition-all"
                             >
@@ -1057,10 +1242,8 @@ export const TeacherDashboard: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => {
-                              if (confirm("Are you sure you want to delete this homework?")) {
-                                deleteAssignment(assign.id);
-                                alert("Homework assignment was removed.");
-                              }
+                              deleteAssignment(assign.id);
+                              triggerPushSimulation("🗑️ Assignment Deleted", "Homework assignment has been removed.");
                             }}
                             className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg transition-colors"
                             title="Delete Assignment"
@@ -1334,107 +1517,537 @@ export const TeacherDashboard: React.FC = () => {
         {/* 4. ROSTER & ATTENDANCE PANEL */}
         {activeTab === "students" && (
           <div className="xl:col-span-12 bg-white dark:bg-slate-900 border border-slate-200/75 dark:border-slate-800 p-6 rounded-3xl space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5">
-                <Users className="h-5 w-5 text-emerald-500" />
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white">Active Class Enrolled Students</h3>
+            {selectedStudentId ? (
+              <Student360ProfileView 
+                studentId={selectedStudentId} 
+                onBack={() => setSelectedStudentId(null)} 
+              />
+            ) : (
+              <>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <Users className="h-5 w-5 text-emerald-500" />
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">Active Class Enrolled Students</h3>
+                  </div>
+                  <span className="text-[11px] bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md font-mono text-slate-500">
+                    Grade 11 Database
+                  </span>
+                </div>
+
+                <div className="overflow-x-auto" id="students-roster-table">
+                  <table className="w-full text-left border-collapse text-xs font-sans">
+                    <thead>
+                      <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-extrabold uppercase tracking-wider text-[10px]">
+                        <th className="py-3 px-4">Student</th>
+                        <th className="py-3 px-4">Roll Number</th>
+                        <th className="py-3 px-4">Subj Level</th>
+                        <th className="py-3 px-4">Academic GPA</th>
+                        <th className="py-3 px-4">Attendance Rate</th>
+                        <th className="py-3 px-4 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-850">
+                      {enrolledStudents.map((student) => {
+                        const info = student.studentInfo;
+                        const isEditing = attendanceEditId === student.id;
+
+                        return (
+                          <tr 
+                            key={student.id} 
+                            className="hover:bg-slate-50/50 dark:hover:bg-slate-950/20 text-slate-700 dark:text-slate-300 transition-colors"
+                          >
+                            <td 
+                              onClick={() => setSelectedStudentId(student.id)} 
+                              className="py-3.5 px-4 flex items-center gap-3 cursor-pointer group"
+                            >
+                              <img
+                                src={student.avatar}
+                                alt={student.name}
+                                className="h-8 w-8 rounded-full border border-slate-100 shrink-0 object-cover"
+                              />
+                              <div>
+                                <p className="font-bold text-slate-950 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                                  {student.name}
+                                </p>
+                                <p className="text-[10px] text-slate-400 font-mono">{student.email}</p>
+                              </div>
+                            </td>
+
+                            <td className="py-3.5 px-4 font-mono font-semibold text-slate-900 dark:text-slate-350">
+                              {info?.rollNumber || "EH-2026-N/A"}
+                            </td>
+
+                            <td className="py-3.5 px-4">
+                              <span className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold px-2 py-0.5 rounded text-[10px]">
+                                {info?.grade || "Grade 11"}
+                              </span>
+                            </td>
+
+                            <td className="py-3.5 px-4 font-mono font-bold text-slate-950 dark:text-slate-100">
+                              {info?.gpa.toFixed(2) || "4.00"}
+                            </td>
+
+                            <td className="py-3.5 px-4 font-mono">
+                              {isEditing ? (
+                                <div className="flex items-center gap-1.5" id="attendance-editor-unit">
+                                  <input
+                                    type="number"
+                                    step="0.1"
+                                    value={attendanceValue}
+                                    onChange={(e) => setAttendanceValue(Number(e.target.value))}
+                                    className="w-16 p-1 bg-slate-100 dark:bg-slate-950 rounded border border-slate-305 text-slate-900 dark:text-white font-bold"
+                                  />
+                                  <button
+                                    onClick={() => handleUpdateAttendance(student.id)}
+                                    className="p-1 bg-emerald-600 text-white rounded hover:bg-emerald-700 cursor-pointer"
+                                    title="Save"
+                                  >
+                                    <Check className="h-3 w-3" />
+                                  </button>
+                                </div>
+                              ) : (
+                                <div className="flex items-center gap-1.5">
+                                  <span className={`font-bold ${info && info.attendance < 85 ? "text-rose-605" : "text-slate-900 dark:text-slate-100"}`}>
+                                    {info?.attendance || 100}%
+                                  </span>
+                                  {info && info.attendance < 90 && (
+                                    <AlertCircle className="h-3.5 w-3.5 text-amber-500" title="Attendance warning" />
+                                  )}
+                                </div>
+                              )}
+                            </td>
+
+                            <td className="py-3.5 px-4 text-right space-x-2">
+                              <button
+                                onClick={() => setSelectedStudentId(student.id)}
+                                className="text-xs text-indigo-600 dark:text-indigo-400 font-black hover:underline cursor-pointer"
+                              >
+                                View 360 Profile
+                              </button>
+                              <span className="text-slate-300 dark:text-slate-750">|</span>
+                              <button
+                                onClick={() => {
+                                  setAttendanceEditId(student.id);
+                                  setAttendanceValue(info?.attendance || 90);
+                                }}
+                                className="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 font-bold hover:underline cursor-pointer"
+                              >
+                                Edit Attendance
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {/* 5. DEDICATED ATTENDANCE TAKING WORKFLOW */}
+        {activeTab === "attendance" && (
+          <div className="xl:col-span-12 bg-white dark:bg-slate-900 border border-slate-200/75 dark:border-slate-800 p-6 rounded-3xl space-y-6">
+            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className="p-1.5 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-450 rounded-lg">
+                    <Calendar className="h-5 w-5" />
+                  </span>
+                  <h3 className="text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">Daily Roll Call & Register</h3>
+                </div>
+                <p className="text-xs text-slate-500 font-medium">
+                  Log active student attendance, create academic timeline notes, and synchronize records to standard reports.
+                </p>
               </div>
-              <span className="text-[11px] bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md font-mono text-slate-500">
-                Grade 11 Database
-              </span>
+
+              {/* Roster Controls Row */}
+              <div className="flex flex-wrap items-center gap-3 w-full md:w-auto text-xs font-sans">
+                {/* Class Division Filter */}
+                <div className="flex flex-col gap-1">
+                  <label className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Class Division</label>
+                  <select
+                    value={classFilter}
+                    onChange={(e) => setClassFilter(e.target.value as any)}
+                    className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 font-bold focus:outline-none text-slate-700 dark:text-slate-300"
+                  >
+                    <option value="all">All Divisions (Grade 11)</option>
+                    <option value="A">Division A</option>
+                    <option value="B">Division B</option>
+                  </select>
+                </div>
+
+                {/* Lesson Subject Selection */}
+                <div className="flex flex-col gap-1">
+                  <label className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Lesson Subject</label>
+                  <select
+                    value={attendanceSubject}
+                    onChange={(e) => setAttendanceSubject(e.target.value)}
+                    className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 font-bold focus:outline-none text-slate-700 dark:text-slate-300"
+                  >
+                    {subjects.map((sub) => (
+                      <option key={sub.id} value={sub.id}>
+                        {sub.name} ({sub.grade})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Simulation Date Picker */}
+                <div className="flex flex-col gap-1">
+                  <label className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Date of Log</label>
+                  <input
+                    type="date"
+                    value={attendanceDate}
+                    onChange={(e) => setAttendanceDate(e.target.value)}
+                    className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-1.5 font-bold font-mono focus:outline-none text-slate-700 dark:text-slate-300"
+                  />
+                </div>
+              </div>
             </div>
 
-            <div className="overflow-x-auto" id="students-roster-table">
-              <table className="w-full text-left border-collapse text-xs font-sans">
-                <thead>
-                  <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-extrabold uppercase tracking-wider text-[10px]">
-                    <th className="py-3 px-4">Student</th>
-                    <th className="py-3 px-4">Roll Number</th>
-                    <th className="py-3 px-4">Subj Level</th>
-                    <th className="py-3 px-4">Academic GPA</th>
-                    <th className="py-3 px-4">Attendance Rate</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-850">
-                  {enrolledStudents.map((student) => {
-                    const info = student.studentInfo;
-                    const isEditing = attendanceEditId === student.id;
+            {isAttendanceSubmitted && (
+              <div className="p-4 bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-450 rounded-2xl flex items-center gap-3 text-xs animate-fadeIn">
+                <span className="p-1 bg-emerald-500 text-white rounded-full">
+                  <Check className="h-4 w-4" />
+                </span>
+                <div>
+                  <p className="font-bold">Register Finalized and Logged successfully!</p>
+                  <p className="text-[10px] text-slate-400 font-semibold uppercase">Students' cumulative logs and historical timelines have been updated in real-time.</p>
+                </div>
+              </div>
+            )}
 
-                    return (
-                      <tr key={student.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-950/20 text-slate-700 dark:text-slate-300">
-                        <td className="py-3.5 px-4 flex items-center gap-3">
-                          <img
-                            src={student.avatar}
-                            alt={student.name}
-                            className="h-8 w-8 rounded-full border border-slate-100 shrink-0"
-                          />
-                          <div>
-                            <p className="font-bold text-slate-950 dark:text-white">{student.name}</p>
-                            <p className="text-[10px] text-slate-400 font-mono">{student.email}</p>
-                          </div>
-                        </td>
+            {/* Quick Actions Panel & Statistics */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 bg-slate-50/50 dark:bg-slate-950/40 border border-slate-200/50 dark:border-slate-850/60 p-4 rounded-3xl">
+              <div className="md:col-span-1 space-y-1">
+                <span className="text-[10px] text-slate-400 font-black uppercase tracking-wider block">Quick Actions</span>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleMarkAll("Present")}
+                    className="px-3 py-2 bg-emerald-100 hover:bg-emerald-200 text-emerald-850 dark:bg-emerald-950/30 dark:text-emerald-400 font-bold font-sans text-[11px] rounded-xl cursor-pointer transition-colors border border-emerald-200/40"
+                  >
+                    Set All Present
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleMarkAll("Absent")}
+                    className="px-3 py-2 bg-rose-100 hover:bg-rose-200 text-rose-850 dark:bg-rose-950/30 dark:text-rose-450 font-bold font-sans text-[11px] rounded-xl cursor-pointer transition-colors border border-rose-200/40"
+                  >
+                    Set All Absent
+                  </button>
+                </div>
+              </div>
 
-                        <td className="py-3.5 px-4 font-mono font-semibold text-slate-900 dark:text-slate-350">
-                          {info?.rollNumber || "EH-2026-N/A"}
-                        </td>
+              {/* Attendance Statistics counts */}
+              <div className="md:col-span-3 grid grid-cols-3 gap-2.5">
+                <div className="p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl text-center space-y-0.5">
+                  <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider block">Present</span>
+                  <p className="text-sm font-extrabold text-emerald-600 dark:text-emerald-450 font-mono">
+                    {filteredStudentsForAttendance.filter(s => getStudentStatus(s.id) === "Present").length} students
+                  </p>
+                </div>
+                <div className="p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl text-center space-y-0.5">
+                  <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider block">Absent</span>
+                  <p className="text-sm font-extrabold text-rose-600 dark:text-rose-450 font-mono">
+                    {filteredStudentsForAttendance.filter(s => getStudentStatus(s.id) === "Absent").length} students
+                  </p>
+                </div>
+                <div className="p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl text-center space-y-0.5">
+                  <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider block">Late</span>
+                  <p className="text-sm font-extrabold text-amber-600 dark:text-amber-450 font-mono">
+                    {filteredStudentsForAttendance.filter(s => getStudentStatus(s.id) === "Late").length} students
+                  </p>
+                </div>
+              </div>
+            </div>
 
-                        <td className="py-3.5 px-4">
-                          <span className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold px-2 py-0.5 rounded text-[10px]">
-                            {info?.grade || "Grade 11"}
-                          </span>
-                        </td>
-
-                        <td className="py-3.5 px-4 font-mono font-bold text-slate-950 dark:text-slate-100">
-                          {info?.gpa.toFixed(2) || "4.00"}
-                        </td>
-
-                        <td className="py-3.5 px-4 font-mono">
-                          {isEditing ? (
-                            <div className="flex items-center gap-1.5" id="attendance-editor-unit">
-                              <input
-                                type="number"
-                                step="0.1"
-                                value={attendanceValue}
-                                onChange={(e) => setAttendanceValue(Number(e.target.value))}
-                                className="w-16 p-1 bg-slate-100 rounded border border-slate-300 font-bold"
-                              />
-                              <button
-                                onClick={() => handleUpdateAttendance(student.id)}
-                                className="p-1 bg-emerald-600 text-white rounded hover:bg-emerald-700 cursor-pointer"
-                                title="Save"
-                              >
-                                <Check className="h-3 w-3" />
-                              </button>
-                            </div>
-                          ) : (
-                            <div className="flex items-center gap-1.5">
-                              <span className={`font-bold ${info && info.attendance < 85 ? "text-rose-600" : "text-slate-900 dark:text-slate-100"}`}>
-                                {info?.attendance || 100}%
-                              </span>
-                              {info && info.attendance < 90 && (
-                                <AlertCircle className="h-3.5 w-3.5 text-amber-500" title="Attendance warning" />
-                              )}
-                            </div>
-                          )}
-                        </td>
-
-                        <td className="py-3.5 px-4 text-right">
-                          <button
-                            onClick={() => {
-                              setAttendanceEditId(student.id);
-                              setAttendanceValue(info?.attendance || 90);
-                            }}
-                            className="text-xs text-indigo-600 dark:text-indigo-400 font-bold hover:underline cursor-pointer"
-                          >
-                            Update Attendance
-                          </button>
+            {/* Students Attendance Status List */}
+            <form onSubmit={handleSaveAttendanceSheet} className="space-y-6">
+              <div className="border border-slate-200/60 dark:border-slate-850 rounded-2xl overflow-hidden bg-white dark:bg-slate-900 font-sans">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-slate-50 dark:bg-slate-950/50 border-b border-slate-150 dark:border-slate-850 text-slate-405 font-extrabold uppercase tracking-wider text-[10px]">
+                      <th className="py-3 px-4">Student Name</th>
+                      <th className="py-2.5 px-4">Roll Number</th>
+                      <th className="py-2.5 px-4">Division</th>
+                      <th className="py-2.5 px-4">Life Attendance</th>
+                      <th className="py-2.5 px-4 text-center">Status Picker</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-850">
+                    {filteredStudentsForAttendance.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="py-8 text-center text-slate-400 font-bold">
+                          No students found in Division {classFilter.toUpperCase()}.
                         </td>
                       </tr>
+                    ) : (
+                      filteredStudentsForAttendance.map((student) => {
+                        const status = getStudentStatus(student.id);
+                        
+                        return (
+                          <tr key={student.id} className="hover:bg-slate-50/20 text-slate-700 dark:text-slate-300">
+                            <td className="py-3 px-4 flex items-center gap-3">
+                              <img
+                                src={student.avatar}
+                                alt={student.name}
+                                className="h-8 w-8 rounded-full border border-slate-105 shrink-0 object-cover"
+                              />
+                              <div>
+                                <p className="font-bold text-slate-900 dark:text-white">{student.name}</p>
+                                <p className="text-[10px] text-slate-450 font-mono">{student.email}</p>
+                              </div>
+                            </td>
+
+                            <td className="py-3 px-4 font-mono font-bold text-slate-800 dark:text-slate-200">
+                              {student.studentInfo?.rollNumber || "EH-2026-N/A"}
+                            </td>
+
+                            <td className="py-3 px-4">
+                              <span className="font-extrabold uppercase bg-slate-100 dark:bg-slate-800 py-0.5 px-2 rounded text-slate-700 dark:text-slate-300">
+                                Div {student.studentInfo?.division || "A"}
+                              </span>
+                            </td>
+
+                            <td className="py-3 px-4 font-mono">
+                              <span className={`font-semibold ${student.studentInfo && student.studentInfo.attendance < 85 ? "text-rose-500 font-black" : "text-slate-600 dark:text-slate-400"}`}>
+                                {student.studentInfo?.attendance || 100}%
+                              </span>
+                            </td>
+
+                            <td className="py-3 px-4">
+                              <div className="flex items-center justify-center gap-1.5">
+                                {/* Present Button */}
+                                <button
+                                  type="button"
+                                  onClick={() => setStudentStatus(student.id, "Present")}
+                                  className={`px-3 py-1.5 rounded-xl font-bold flex items-center gap-1 cursor-pointer transition-all ${
+                                    status === "Present"
+                                      ? "bg-emerald-600 text-white shadow-xs"
+                                      : "bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-700 dark:hover:text-slate-305"
+                                  }`}
+                                >
+                                  <Check className="h-3 w-3" /> Present
+                                </button>
+
+                                {/* Absent Button */}
+                                <button
+                                  type="button"
+                                  onClick={() => setStudentStatus(student.id, "Absent")}
+                                  className={`px-3 py-1.5 rounded-xl font-bold flex items-center gap-1 cursor-pointer transition-all ${
+                                    status === "Absent"
+                                      ? "bg-rose-600 text-white shadow-xs"
+                                      : "bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-700 dark:hover:text-slate-305"
+                                  }`}
+                                >
+                                  <X className="h-3 w-3" /> Absent
+                                </button>
+
+                                {/* Late Button */}
+                                <button
+                                  type="button"
+                                  onClick={() => setStudentStatus(student.id, "Late")}
+                                  className={`px-3 py-1.5 rounded-xl font-bold flex items-center gap-1 cursor-pointer transition-all ${
+                                    status === "Late"
+                                      ? "bg-amber-550 text-white shadow-xs"
+                                      : "bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-700 dark:hover:text-slate-305"
+                                  }`}
+                                >
+                                  <Clock className="h-3 w-3" /> Late
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Register notes and save */}
+              <div className="bg-slate-50 dark:bg-slate-950/20 p-5 rounded-2xl border border-slate-200/50 dark:border-slate-800 grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+                <div className="md:col-span-9 space-y-1.5">
+                  <label className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider block">
+                    Roll Call Remarks & Lesson Incidents Description
+                  </label>
+                  <input
+                    type="text"
+                    value={attendanceNotes}
+                    onChange={(e) => setAttendanceNotes(e.target.value)}
+                    placeholder="e.g. Bus delayed, several students late; regular class performance indicator recorded."
+                    className="w-full text-xs p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white"
+                  />
+                </div>
+                <div className="md:col-span-3">
+                  <button
+                    type="submit"
+                    className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 cursor-pointer shadow-md hover:shadow-lg transition-all"
+                  >
+                    <BookOpen className="h-4 w-4" /> Save Attendance Sheet
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {/* 6. DEDICATED TEACHER SCHEDULE & PAYROLL HISTORY */}
+        {activeTab === "payroll" && (
+          <div className="xl:col-span-12 space-y-6">
+            {/* Split Grid for Timetable Schedule and Payslips */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              
+              {/* Left Column: teaching Timetable Schedule (7 cols) */}
+              <div className="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-3xl space-y-4">
+                <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
+                  <span className="p-1.5 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-650 dark:text-indigo-400 rounded-lg">
+                    <Clock className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">My Academic Teaching Schedule</h3>
+                    <p className="text-xs text-slate-500">Your assigned courses, rooms, and weekly lecture slots.</p>
+                  </div>
+                </div>
+
+                {/* Filter and group timetable slots */}
+                {(() => {
+                  const mySlots = erpTimetableSlots.filter(s => s.teacherId === currentUser.id);
+                  const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+
+                  if (mySlots.length === 0) {
+                    return (
+                      <div className="text-center py-10 text-slate-400 dark:text-slate-500 space-y-2">
+                        <p className="text-xs font-bold font-mono">📅 NO ASSIGNED LECTURES</p>
+                        <p className="text-xs">You do not have any scheduled lecture hours in the master planner yet.</p>
+                      </div>
                     );
-                  })}
-                </tbody>
-              </table>
+                  }
+
+                  return (
+                    <div className="space-y-4 font-sans text-xs">
+                      {days.map(day => {
+                        const daySlots = mySlots.filter(s => s.dayOfWeek === day).sort((a, b) => a.timeSlot.localeCompare(b.timeSlot));
+                        if (daySlots.length === 0) return null;
+
+                        return (
+                          <div key={day} className="space-y-2">
+                            <h4 className="text-[10px] font-mono font-black text-indigo-600 dark:text-indigo-450 uppercase tracking-widest border-l-2 border-indigo-500 pl-2">
+                              {day}
+                            </h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                              {daySlots.map(slot => {
+                                const sub = subjects.find(s => s.id === slot.subjectId);
+                                return (
+                                  <div
+                                    key={slot.id}
+                                    className="p-3 bg-slate-50 dark:bg-slate-950 border border-slate-200/50 dark:border-slate-800/80 rounded-2xl flex flex-col justify-between space-y-1"
+                                  >
+                                    <div className="flex items-center justify-between">
+                                      <span className="font-extrabold text-slate-900 dark:text-white truncate">
+                                        {sub?.name || slot.subjectId}
+                                      </span>
+                                      <span className="px-1.5 py-0.5 bg-indigo-50 dark:bg-indigo-950 text-indigo-650 dark:text-indigo-300 rounded text-[9px] font-bold uppercase font-mono">
+                                        Grade {slot.grade}-{slot.division}
+                                      </span>
+                                    </div>
+                                    <div className="text-[10px] text-slate-400 font-mono flex items-center justify-between">
+                                      <span>🕒 {slot.timeSlot}</span>
+                                      <span className="font-semibold text-slate-500 dark:text-slate-400">🏫 Room {slot.room}</span>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
+              </div>
+
+              {/* Right Column: Faculty payroll statements / payslips (5 cols) */}
+              <div className="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-3xl space-y-4">
+                <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
+                  <span className="p-1.5 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-450 rounded-lg">
+                    <FileText className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">ERP Salary & Payslips Ledger</h3>
+                    <p className="text-xs text-slate-500">View official monthly salary disbursements, benefits, and deductions.</p>
+                  </div>
+                </div>
+
+                {(() => {
+                  const myPayrolls = erpPayrolls.filter(p => p.teacherId === currentUser.id || p.teacherName === currentUser.name);
+
+                  if (myPayrolls.length === 0) {
+                    return (
+                      <div className="text-center py-10 text-slate-400 dark:text-slate-500 space-y-2">
+                        <p className="text-xs font-bold font-mono">💳 NO PAYSLIPS AVAILABLE</p>
+                        <p className="text-xs">No payroll sheets have been finalized for your teacher profile yet.</p>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div className="space-y-3 font-sans text-xs">
+                      {myPayrolls.map(pay => (
+                        <div
+                          key={pay.id}
+                          className="p-4 bg-slate-50 dark:bg-slate-950 border border-slate-200/50 dark:border-slate-800/80 rounded-2xl space-y-3"
+                        >
+                          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80 pb-2">
+                            <div>
+                              <p className="font-bold text-slate-900 dark:text-white">{pay.month}</p>
+                              <p className="text-[10px] text-slate-400 font-mono">ID: {pay.id}</p>
+                            </div>
+                            <span className={`px-2 py-0.5 rounded text-[9px] font-bold font-mono uppercase ${
+                              pay.status === "Paid" 
+                                ? "bg-emerald-100 text-emerald-800" 
+                                : pay.status === "Released"
+                                ? "bg-indigo-100 text-indigo-800"
+                                : "bg-amber-100 text-amber-800"
+                            }`}>
+                              {pay.status}
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2 text-[11px] font-mono">
+                            <div className="text-slate-400">Base Salary:</div>
+                            <div className="text-right text-slate-800 dark:text-slate-100 font-bold">${pay.baseSalary.toLocaleString()}</div>
+
+                            <div className="text-slate-400">Bonus / Incentives:</div>
+                            <div className="text-right text-emerald-600 font-bold">+${pay.bonus.toLocaleString()}</div>
+
+                            <div className="text-slate-400">Taxes & Deductions:</div>
+                            <div className="text-right text-rose-605 font-bold">-${pay.deductions.toLocaleString()}</div>
+
+                            <div className="text-slate-900 dark:text-slate-100 font-extrabold border-t border-slate-200/40 dark:border-slate-800 pt-1.5 mt-0.5">
+                              Net Disbursed:
+                            </div>
+                            <div className="text-right text-indigo-600 dark:text-indigo-400 font-extrabold text-sm border-t border-slate-200/40 dark:border-slate-800 pt-1 mt-0.5">
+                              ${pay.netSalary.toLocaleString()}
+                            </div>
+                          </div>
+
+                          {pay.status === "Paid" && (
+                            <div className="bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200/40 dark:border-slate-800/60 text-[9px] text-slate-400 font-mono space-y-1">
+                              <p>📅 Paid On: {pay.paidAt || "Processing"}</p>
+                              <p>🔑 Txn Code: {pay.transactionId || "TXN-AUTO-PENDING"}</p>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
+              </div>
+
             </div>
           </div>
         )}

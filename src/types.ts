@@ -1,12 +1,53 @@
-export type UserRole = "student" | "teacher" | "parent" | "admin";
+export type UserRole = "student" | "teacher" | "parent" | "admin" | "driver";
+
+export interface StudentDocument {
+  id: string;
+  name: string;
+  category: string; // e.g. "Permission Slip", "Report Card", "Worksheet"
+  uploadedAt: string; // YYYY-MM-DD
+  size: string;
+}
+
+export interface StudentParentGuardian {
+  name: string;
+  email: string;
+  phone: string;
+  relation: string;
+}
+
+export interface StudentCommunicationLog {
+  id: string;
+  date: string; // YYYY-MM-DD
+  teacherName: string;
+  channel: "Email" | "Call" | "In-Person" | "Portal Message";
+  summary: string;
+}
+
+export interface StudentTimelineEvent {
+  id: string;
+  date: string; // YYYY-MM-DD
+  title: string;
+  description: string;
+  type: "academic" | "attendance" | "discipline" | "achievement" | "enrollment" | "milestone";
+}
 
 export interface StudentProfile {
   email: string;
+  phone?: string;
+  address?: string;
+  dob?: string;
+  age?: number;
+  passport?: string;
+  tc?: string; // Transfer Certificate status/id
   grade: string;
   division?: string; // Class Division e.g. "A", "B", "C"
   rollNumber: string;
   attendance: number; // e.g. 94.5
   gpa: number; // e.g. 3.82
+  parents?: StudentParentGuardian[];
+  documents?: StudentDocument[];
+  communications?: StudentCommunicationLog[];
+  timeline?: StudentTimelineEvent[];
 }
 
 export interface TeacherProfile {
@@ -29,6 +70,29 @@ export interface AdminProfile {
   permissions: string[];
 }
 
+export interface DriverProfile {
+  email: string;
+  busId: string;
+  busNumber: string;
+  routeId: string;
+  licenseNumber: string;
+  phone: string;
+}
+
+export type AccountStatus = "PENDING" | "UNDER_REVIEW" | "CHANGES_REQUESTED" | "ACTIVE" | "REJECTED" | "SUSPENDED";
+
+export interface EcosystemUserContext {
+  profileId: string;
+  studentId?: string | null;
+  teacherId?: string | null;
+  parentId?: string | null;
+  driverId?: string | null;
+  classId?: string | null;
+  adminLevel?: string | null;
+  referenceCode?: string | null;
+  reviewNotes?: string | null;
+}
+
 export interface User {
   id: string;
   email: string;
@@ -36,10 +100,14 @@ export interface User {
   role: UserRole;
   avatar: string;
   arkId?: string;
+  username?: string;
+  accountStatus?: AccountStatus;
+  ecosystemContext?: EcosystemUserContext;
   studentInfo?: StudentProfile;
   teacherInfo?: TeacherProfile;
   parentInfo?: ParentProfile;
   adminInfo?: AdminProfile;
+  driverInfo?: DriverProfile;
 }
 
 export interface Subject {
@@ -148,8 +216,10 @@ export interface Notification {
   id: string;
   title: string;
   content: string;
-  type: "note" | "assignment" | "announcement" | "notice";
+  message?: string;
+  type: "note" | "assignment" | "announcement" | "notice" | string;
   isRead: boolean;
+  read?: boolean;
   createdAt: string;
   targetRole?: UserRole; // Optional, so you only show role-specific messages
   subjectId?: string;
@@ -257,5 +327,155 @@ export interface LiveClass {
   recordingAssignments?: string; // Recording linked assignments
   attendance: AttendanceRecord[];
 }
+
+export interface ERPInvoice {
+  id: string;
+  studentId: string;
+  studentName: string;
+  category: "Tuition Fee" | "Lab Fee" | "Athletics Fee" | "Library Fee" | "Exam Fee";
+  amount: number;
+  dueDate: string; // YYYY-MM-DD
+  issuedDate: string; // YYYY-MM-DD
+  status: "Unpaid" | "Paid" | "Overdue";
+  paymentMethod?: "Credit Card" | "Bank Transfer" | "Digital Wallet";
+  transactionId?: string;
+  paidAt?: string; // YYYY-MM-DD
+}
+
+export interface ERPTimetableSlot {
+  id: string;
+  subjectId: string;
+  subjectName: string;
+  teacherId: string;
+  teacherName: string;
+  dayOfWeek: "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday";
+  timeSlot: string; // e.g., "08:30 AM - 09:50 AM"
+  room: string;
+  grade: string;
+  division: string;
+}
+
+export interface ERPTeacherPayroll {
+  id: string;
+  teacherId: string;
+  teacherName: string;
+  month: string; // e.g., "June 2026"
+  baseSalary: number;
+  allowances: number;
+  deductions: number;
+  status: "Draft" | "Released" | "Paid";
+  releasedAt?: string; // YYYY-MM-DD
+  paidAt?: string; // YYYY-MM-DD
+  transactionId?: string;
+}
+
+export interface ERPReportCardCourse {
+  subjectId: string;
+  subjectName: string;
+  subjectCode: string;
+  classTestsScore: number;
+  midtermScore: number;
+  finalExamScore: number;
+  weightedOverall: number;
+  letterGrade: string;
+  gpaPoints: number;
+}
+
+export interface ERPReportCard {
+  id: string;
+  studentId: string;
+  studentName: string;
+  rollNumber?: string;
+  grade: string;
+  division?: string;
+  term: "Term 1" | "Term 2" | "Final Term";
+  cumulativeGPA: number;
+  remarks: string;
+  status: "Draft" | "Published";
+  publishedAt?: string;
+  courses: ERPReportCardCourse[];
+  // Optional legacy aliases for cached snapshots
+  gpa?: number;
+  principalRemarks?: string;
+}
+
+export interface BusStop {
+  id: string;
+  name: string;
+  address: string;
+  lat: number;
+  lng: number;
+  scheduledTime: string; // e.g., "07:35 AM"
+  order: number;
+}
+
+export interface BusRoute {
+  id: string;
+  code: string; // e.g., "RT-104"
+  name: string; // e.g., "North Corridor Express"
+  color: string; // Hex color for polyline & badges
+  direction: "Morning Pickup" | "Afternoon Dismissal";
+  stops: BusStop[];
+  active: boolean;
+  updatedAt: string;
+}
+
+export interface BusVehicle {
+  id: string;
+  busNumber: string; // e.g., "BUS-104"
+  plateNumber: string;
+  routeId: string;
+  driverName: string;
+  driverPhone: string;
+  attendantName?: string;
+  capacity: number;
+  onboardCount: number;
+  lat: number;
+  lng: number;
+  heading: number; // 0-360 degrees
+  speedMph: number;
+  status: "En Route" | "Approaching Stop" | "Delayed" | "At Campus Gate" | "Parked";
+  nextStopId: string;
+  etaMinutes: number;
+  delayReason?: string;
+  lastUpdated: string;
+}
+
+export interface StudentBusAssignment {
+  id: string;
+  studentId: string;
+  studentName: string;
+  grade: string;
+  division: string;
+  parentEmail: string;
+  routeId: string;
+  busId: string;
+  stopId: string;
+  boardingStatus: "Waiting at Stop" | "Boarded" | "Dropped Off" | "Absent Today";
+  arrivalAlertEnabled: boolean;
+  updatedAt: string;
+}
+
+export interface RoadBlockReport {
+  id: string;
+  busId: string;
+  busNumber: string;
+  routeId: string;
+  driverName: string;
+  reportedByUid: string;
+  title: string;
+  category: "Road Closure" | "Construction" | "Accident" | "Flooding / Weather" | "Police Activity";
+  severity: "Critical (Blocked)" | "Moderate (Lane Closed)" | "Minor Delay";
+  description: string;
+  locationLabel: string;
+  lat: number;
+  lng: number;
+  status: "Active" | "Resolved";
+  reportedAt: string;
+  resolvedAt?: string;
+}
+
+
+
 
 

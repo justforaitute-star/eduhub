@@ -76,7 +76,7 @@ export const ExamTracker: React.FC = () => {
   const handleCreateExam = (e: React.FormEvent) => {
     e.preventDefault();
     if (!examTitle.trim() || !examSubjectId) {
-      alert("Please provide an Exam Title and link a Subject Course.");
+      triggerPushSimulation("⚠️ Missing Elements", "Please provide an Exam Title and link a Subject Course.");
       return;
     }
     addExam({

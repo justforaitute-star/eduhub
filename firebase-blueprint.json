@@ -1,0 +1,295 @@
+{
+  "entities": {
+    "users": {
+      "title": "User",
+      "description": "User profile information and role assignment",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier matching Firebase Auth UID or system ID"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "User email address"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the user"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student", "teacher", "parent", "admin", "driver"],
+          "description": "Role of the user determining navigation and access"
+        },
+        "avatar": {
+          "type": "string",
+          "description": "Avatar image URL"
+        },
+        "arkId": {
+          "type": "string",
+          "description": "Unique student/staff/driver registration ID"
+        },
+        "driverInfo": {
+          "type": "object",
+          "description": "Assigned bus unit, route ID, and license info for bus drivers"
+        }
+      },
+      "required": ["id", "email", "name", "role"]
+    },
+    "announcements": {
+      "title": "Announcement",
+      "description": "Broadcast notices and announcements for the academic community",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Announcement unique ID"
+        },
+        "title": {
+          "type": "string",
+          "description": "Subject or title of notice"
+        },
+        "content": {
+          "type": "string",
+          "description": "Detailed text of notice"
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "UID of author"
+        },
+        "createdByName": {
+          "type": "string",
+          "description": "Author display name"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO date string"
+        }
+      },
+      "required": ["id", "title", "content", "createdBy"]
+    },
+    "assignments": {
+      "title": "Assignment",
+      "description": "Coursework and projects created by educators",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Assignment unique ID"
+        },
+        "title": {
+          "type": "string",
+          "description": "Assignment title"
+        },
+        "description": {
+          "type": "string",
+          "description": "Instructions and guidelines"
+        },
+        "dueDate": {
+          "type": "string",
+          "description": "Target due date"
+        },
+        "subjectId": {
+          "type": "string",
+          "description": "Linked subject identifier"
+        },
+        "points": {
+          "type": "number",
+          "description": "Maximum marks"
+        }
+      },
+      "required": ["id", "title", "subjectId"]
+    },
+    "submissions": {
+      "title": "Submission",
+      "description": "Completed student assignments submitted for grading",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Submission ID"
+        },
+        "assignmentId": {
+          "type": "string",
+          "description": "Referenced assignment ID"
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Student UID"
+        },
+        "studentName": {
+          "type": "string",
+          "description": "Student display name"
+        },
+        "submissionText": {
+          "type": "string",
+          "description": "Student submission body"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Graded"],
+          "description": "Grading status"
+        }
+      },
+      "required": ["id", "assignmentId", "studentId", "status"]
+    },
+    "busRoutes": {
+      "title": "BusRoute",
+      "description": "School bus route definitions and ordered transit stops",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "code": { "type": "string" },
+        "name": { "type": "string" },
+        "color": { "type": "string" },
+        "direction": {
+          "type": "string",
+          "enum": ["Morning Pickup", "Afternoon Dismissal"]
+        },
+        "stops": {
+          "type": "array",
+          "items": { "type": "object" }
+        },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "code", "name", "direction", "stops", "active"]
+    },
+    "busVehicles": {
+      "title": "BusVehicle",
+      "description": "Live school bus vehicle status, GPS coordinates, and ETA telemetry",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "busNumber": { "type": "string" },
+        "plateNumber": { "type": "string" },
+        "routeId": { "type": "string" },
+        "driverName": { "type": "string" },
+        "driverPhone": { "type": "string" },
+        "capacity": { "type": "number" },
+        "onboardCount": { "type": "number" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "heading": { "type": "number" },
+        "speedMph": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["En Route", "Approaching Stop", "Delayed", "At Campus Gate", "Parked"]
+        },
+        "nextStopId": { "type": "string" },
+        "etaMinutes": { "type": "number" },
+        "lastUpdated": { "type": "string" }
+      },
+      "required": ["id", "busNumber", "routeId", "driverName", "lat", "lng", "status"]
+    },
+    "studentBusAssignments": {
+      "title": "StudentBusAssignment",
+      "description": "Student-to-bus stop assignment and boarding status",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "grade": { "type": "string" },
+        "division": { "type": "string" },
+        "parentEmail": { "type": "string" },
+        "routeId": { "type": "string" },
+        "busId": { "type": "string" },
+        "stopId": { "type": "string" },
+        "boardingStatus": {
+          "type": "string",
+          "enum": ["Waiting at Stop", "Boarded", "Dropped Off", "Absent Today"]
+        },
+        "arrivalAlertEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "studentId", "studentName", "routeId", "busId", "stopId", "boardingStatus"]
+    },
+    "roadBlockReports": {
+      "title": "RoadBlockReport",
+      "description": "Driver-submitted roadblock, construction, or route obstruction reports pinned on the transit map",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "busId": { "type": "string", "maxLength": 128 },
+        "busNumber": { "type": "string", "maxLength": 32 },
+        "routeId": { "type": "string", "maxLength": 128 },
+        "driverName": { "type": "string", "maxLength": 80 },
+        "reportedByUid": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 120 },
+        "category": {
+          "type": "string",
+          "enum": ["Road Closure", "Construction", "Accident", "Flooding / Weather", "Police Activity"]
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["Critical (Blocked)", "Moderate (Lane Closed)", "Minor Delay"]
+        },
+        "description": { "type": "string", "maxLength": 400 },
+        "locationLabel": { "type": "string", "maxLength": 160 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["Active", "Resolved"]
+        },
+        "reportedAt": { "type": "string", "maxLength": 64 },
+        "resolvedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": [
+        "id",
+        "busId",
+        "busNumber",
+        "routeId",
+        "driverName",
+        "reportedByUid",
+        "title",
+        "category",
+        "severity",
+        "locationLabel",
+        "lat",
+        "lng",
+        "status",
+        "reportedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "users",
+      "description": "User profiles collection indexed by UID"
+    },
+    "/announcements/{announcementId}": {
+      "schema": "announcements",
+      "description": "School and department announcement posts"
+    },
+    "/assignments/{assignmentId}": {
+      "schema": "assignments",
+      "description": "Teacher homework and project assignments"
+    },
+    "/submissions/{submissionId}": {
+      "schema": "submissions",
+      "description": "Student assignment submissions"
+    },
+    "/busRoutes/{routeId}": {
+      "schema": "busRoutes",
+      "description": "School bus route definitions and stop waypoints"
+    },
+    "/busVehicles/{vehicleId}": {
+      "schema": "busVehicles",
+      "description": "Active school bus fleet telemetry and status"
+    },
+    "/studentBusAssignments/{assignmentId}": {
+      "schema": "studentBusAssignments",
+      "description": "Student bus stop assignments and live boarding statuses"
+    },
+    "/roadBlockReports/{reportId}": {
+      "schema": "roadBlockReports",
+      "description": "Driver-submitted roadblock and hazard reports displayed on Google Maps"
+    }
+  }
+}
+
+

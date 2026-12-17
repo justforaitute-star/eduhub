@@ -12,7 +12,8 @@ import {
   Smartphone,
   Check,
   Briefcase,
-  Users
+  Users,
+  Bus
 } from "lucide-react";
 
 export const ProfileHub: React.FC = () => {
@@ -225,6 +226,39 @@ export const ProfileHub: React.FC = () => {
                       <span className="font-extrabold text-slate-700 dark:text-slate-305">{perm}</span>
                     </div>
                   ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* DRIVER DETAILED PROFILE */}
+          {currentUser.role === "driver" && currentUser.driverInfo && (
+            <div className="space-y-4 text-xs text-left" id="driver-credentials-subpanel">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="p-4 bg-slate-50 dark:bg-slate-950 rounded-2xl border border-slate-150/40 flex items-start gap-3">
+                  <Bus className="h-5 w-5 text-sky-600 shrink-0 mt-0.5" />
+                  <div>
+                    <span className="text-slate-400 font-semibold block uppercase">Assigned Fleet Unit</span>
+                    <p className="text-sm font-black text-slate-900 dark:text-white mt-1">
+                      {currentUser.driverInfo.busNumber} ({currentUser.driverInfo.routeId})
+                    </p>
+                  </div>
+                </div>
+                <div className="p-4 bg-slate-50 dark:bg-slate-950 rounded-2xl border border-slate-150/40 flex items-start gap-3">
+                  <Shield className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
+                  <div>
+                    <span className="text-slate-400 font-semibold block uppercase">Commercial License</span>
+                    <p className="text-sm font-black font-mono text-slate-900 dark:text-white mt-1">
+                      {currentUser.driverInfo.licenseNumber}
+                    </p>
+                  </div>
+                </div>
+              </div>
+              <div className="p-4 bg-sky-50/60 dark:bg-sky-950/30 border border-sky-200/60 dark:border-sky-800/60 rounded-2xl flex items-center gap-3">
+                <Smartphone className="h-5 w-5 text-sky-600 shrink-0" />
+                <div>
+                  <span className="text-slate-500 font-bold uppercase block">Direct Dispatch Line</span>
+                  <span className="font-mono font-bold text-slate-900 dark:text-white">{currentUser.driverInfo.phone}</span>
                 </div>
               </div>
             </div>

@@ -106,6 +106,9 @@ export const StudyPlanner: React.FC = () => {
   const [loggedMinutes, setLoggedMinutes] = useState(45); // Starter minutes logged today
   const dailyTarget = 65; 
 
+  const [showManualLog, setShowManualLog] = useState(false);
+  const [manualLogValue, setManualLogValue] = useState("30");
+
   // To-Do custom form state
   const [todoTitle, setTodoTitle] = useState("");
   const [todoCategory, setTodoCategory] = useState<"homework" | "personal" | "school">("homework");
@@ -177,7 +180,7 @@ export const StudyPlanner: React.FC = () => {
     e.preventDefault();
     const mins = parseInt(customMinutes);
     if (isNaN(mins) || mins <= 0 || mins > 240) {
-      alert("Please enter minutes between 1 and 240");
+      triggerPushSimulation("⚠️ Invalid Duration", "Please enter minutes between 1 and 240");
       return;
     }
     setPomodoroIsRunning(false);
@@ -186,13 +189,11 @@ export const StudyPlanner: React.FC = () => {
   };
 
   // Log additional manual hours
-  const handleLogManualTime = () => {
-    const minStr = prompt("How many additional study minutes would like to record?", "30");
-    if (!minStr) return;
-    const mins = parseInt(minStr);
+  const handleLogManualTime = (mins: number) => {
     if (!isNaN(mins) && mins > 0) {
       logStudyTime(mins);
       setLoggedMinutes((m) => m + mins);
+      triggerPushSimulation("⏱️ Study Time Recorded", `Successfully logged ${mins} extra minutes of study.`);
     }
   };
 
@@ -358,12 +359,41 @@ export const StudyPlanner: React.FC = () => {
                 At least {Math.max(0, dailyTarget - loggedMinutes)} mins remaining for today.
               </p>
               
-              <button 
-                onClick={handleLogManualTime}
-                className="text-xs bg-white/10 hover:bg-white/25 border border-white/20 px-3.5 py-1 rounded-xl text-white font-bold transition-all cursor-pointer"
-              >
-                Log Extra Mins
-              </button>
+              {showManualLog ? (
+                <div className="flex gap-2 items-center">
+                  <input 
+                    type="number" 
+                    value={manualLogValue} 
+                    onChange={(e) => setManualLogValue(e.target.value)} 
+                    className="p-1 text-slate-900 text-xs w-14 bg-white rounded-lg border border-slate-300 font-bold"
+                  />
+                  <button 
+                    onClick={() => {
+                      const mins = parseInt(manualLogValue);
+                      if (!isNaN(mins) && mins > 0) {
+                        handleLogManualTime(mins);
+                      }
+                      setShowManualLog(false);
+                    }} 
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg px-2.5 py-1 text-[11px] font-bold cursor-pointer transition-all"
+                  >
+                    Save
+                  </button>
+                  <button 
+                    onClick={() => setShowManualLog(false)} 
+                    className="text-slate-200 text-xs hover:underline cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button 
+                  onClick={() => setShowManualLog(true)}
+                  className="text-xs bg-white/10 hover:bg-white/25 border border-white/20 px-3.5 py-1 rounded-xl text-white font-bold transition-all cursor-pointer"
+                >
+                  Log Extra Mins
+                </button>
+              )}
             </div>
           </div>
         </div>

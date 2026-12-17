@@ -49,6 +49,9 @@ interface SubjectSpaceProps {
   onClearFocusedContent?: () => void;
   onBack: () => void;
   onSelectNote: (note: Note) => void;
+  activeTab?: string;
+  onActiveTabChange?: (tab: any) => void;
+  hideInternalSidebar?: boolean;
 }
 
 export const SubjectSpace: React.FC<SubjectSpaceProps> = ({ 
@@ -56,7 +59,10 @@ export const SubjectSpace: React.FC<SubjectSpaceProps> = ({
   focusedContentId,
   onClearFocusedContent,
   onBack, 
-  onSelectNote 
+  onSelectNote,
+  activeTab: externalActiveTab,
+  onActiveTabChange,
+  hideInternalSidebar = true
 }) => {
   const { 
     currentUser, 
@@ -88,7 +94,12 @@ export const SubjectSpace: React.FC<SubjectSpaceProps> = ({
 
   // Track selected tab: Notes, Assignments, Announcements, Question Bank, Past Papers, Videos, Resources, Discussion, Live Classes, Recordings
   type SubjectTab = "notes" | "assignments" | "announcements" | "question_bank" | "past_papers" | "videos" | "resources" | "discussion" | "live_classes" | "class_recordings";
-  const [activeTab, setActiveTab] = useState<SubjectTab>("notes");
+  const [localActiveTab, setLocalActiveTab] = useState<SubjectTab>("notes");
+  const activeTab = (externalActiveTab || localActiveTab) as SubjectTab;
+  const setActiveTab = (tab: SubjectTab) => {
+    setLocalActiveTab(tab);
+    if (onActiveTabChange) onActiveTabChange(tab);
+  };
   
   // Search & Filter state for notes
   const [noteSearchQuery, setNoteSearchQuery] = useState("");
@@ -692,7 +703,8 @@ export const SubjectSpace: React.FC<SubjectSpaceProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6" id="subject-main-folder-dashboard">
           
           {/* LEFT 25% SIDE NAVIGATION RAIL: SUBJECT DIRECTORY OF 7 SECTIONS */}
-          <div className="lg:col-span-3 space-y-4">
+          {!hideInternalSidebar && (
+            <div className="lg:col-span-3 space-y-4">
             <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-4 space-y-2">
               <div className="p-3 bg-slate-50 dark:bg-slate-950 rounded-2xl">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Current Course</span>
@@ -858,9 +870,10 @@ export const SubjectSpace: React.FC<SubjectSpaceProps> = ({
               </p>
             </div>
           </div>
+          )}
 
           {/* MAIN COLUMN: SELECTED TAB ACTIVE SPACE PANEL (COL SPAN 9) */}
-          <div className="lg:col-span-9 space-y-6">
+          <div className={`${hideInternalSidebar ? "lg:col-span-12" : "lg:col-span-9"} space-y-6`}>
             
             {/* ========================================================= */}
             {/* SUB-TAB 1: LECTURE STUDY NOTES SYSTEM (WITH ALL MODULE FILTERS) */}

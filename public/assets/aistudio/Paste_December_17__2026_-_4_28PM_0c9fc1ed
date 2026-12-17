@@ -1,0 +1,1454 @@
+# EDUHUB — COMPLETE SCHOOL MANAGEMENT ECOSYSTEM
+## MASTER ARCHITECTURE, UI/UX & FULL-STACK DEVELOPMENT PROMPT
+
+You are a senior full-stack software architect, Supabase database engineer, authentication specialist, UI/UX designer and school management system developer.
+
+Your task is to develop my existing EduHub application into a fully functional, interconnected school management ecosystem.
+
+This is not a simple dashboard prototype.
+
+I want a real application with:
+- Five interconnected user roles.
+- Secure registration and authentication.
+- Administrator-controlled account verification.
+- A centralized relational database.
+- Real-time bus tracking.
+- Academic management.
+- Class and teacher management.
+- Parent-student linking.
+- School announcements and notifications.
+- Role-based dashboards.
+- Real-time data synchronization.
+
+## CRITICAL DEVELOPMENT INSTRUCTIONS
+
+1. Inspect my existing project before changing anything.
+2. Preserve existing working components and functionality.
+3. Use my provided screenshots as the visual reference.
+4. Maintain the existing EduHub branding.
+5. Use Supabase as the primary backend.
+6. Do not replace Supabase with Firebase.
+7. Do not create fake functionality or hardcoded dashboard data.
+8. Do not use localStorage as a replacement for database persistence.
+9. All important actions must communicate with Supabase.
+10. Build actual working forms, buttons, authentication, database queries and real-time functionality.
+11. Do not leave important features as TODOs or visual placeholders.
+12. If Supabase credentials are unavailable, build the complete integration layer and provide clear setup instructions instead of pretending the backend is connected.
+
+---
+
+# 1. TECHNOLOGY STACK
+
+Use the following architecture.
+
+### Frontend
+- React
+- TypeScript
+- Vite (if compatible with the existing project)
+- Tailwind CSS
+- Lucide icons
+- Framer Motion for animations
+- Responsive component architecture
+
+### Backend — SUPABASE
+
+Supabase must be the application's central backend.
+
+Use:
+
+**Supabase Authentication**
+- User registration
+- Login
+- Password recovery
+- Session management
+- Account verification
+- Authentication persistence
+
+**Supabase PostgreSQL**
+- Students
+- Teachers
+- Parents
+- Administrators
+- Drivers
+- Classes
+- Subjects
+- Assignments
+- Attendance
+- Buses
+- Routes
+- Trips
+- Notifications
+
+**Supabase Realtime**
+- Live bus location updates
+- Registration status updates
+- Assignment publishing
+- Announcement synchronization
+- Attendance changes
+- Parent-student updates
+
+**Supabase Storage**
+- Profile pictures
+- Student documents
+- Teacher documents
+- Driver licenses
+- Class notes
+- Assignment attachments
+- School announcements and resources
+
+**Supabase Edge Functions**
+- Registration approval workflows
+- Secure account creation
+- Privileged administrative operations
+- Parent-child linking verification
+- Bus trip management
+- Notification dispatch
+- Sensitive database operations
+
+### Additional integrations
+
+- Google Maps Platform for interactive maps and routes.
+- Browser Geolocation API for driver location.
+- Firebase Cloud Messaging or another suitable push notification provider if required.
+- Google OAuth through Supabase Auth where configured.
+
+Do not introduce Firebase Firestore or Firebase Authentication.
+
+Supabase must remain the source of truth.
+
+---
+
+# 2. FIVE USER ROLES
+
+EduHub must support five separate account roles:
+
+1. Student
+2. Teacher
+3. Parent
+4. Administrator
+5. Bus Driver
+
+Every role must have:
+- A dedicated dashboard.
+- Dedicated navigation.
+- Specific permissions.
+- A customized registration process.
+- Role-specific information.
+- Access to shared information only where authorized.
+
+All roles must be connected through the same PostgreSQL database.
+
+For example:
+
+When a driver starts a bus route, all students and parents linked to that bus should automatically receive updated information.
+
+When a teacher publishes homework, the relevant students should immediately see it.
+
+When an administrator changes a student's class, the student's dashboard must automatically reflect that change.
+
+---
+
+# 3. REGISTRATION AND ACCOUNT VERIFICATION
+
+Create a registration portal with five account types.
+
+- Student Registration
+- Teacher Registration
+- Parent Registration
+- Administrator Registration
+- Bus Driver Registration
+
+Each type must have a dedicated form.
+
+All registrations must initially have the status PENDING.
+
+Never allow a new user to choose a role and automatically receive privileged access.
+
+Use a secure administrative verification process.
+
+## A. STUDENT REGISTRATION
+
+Required form fields:
+
+- Full legal name
+- Date of birth
+- Automatically calculated age
+- Grade
+- Class and division
+- Preferred class teacher
+- National ID / Iqama number, if required by school policy
+- Phone number
+- Email address (optional)
+- Username
+- Password
+- Parent or guardian contact details
+
+### Dynamic class selection
+
+The class dropdown must retrieve available classes directly from Supabase.
+
+Example:
+
+- Grade 8B1
+- Grade 8B2
+- Grade 8B3
+- Grade 9A1
+- Grade 9A2
+
+When the user selects Grade 8B3, display only verified teachers assigned as class teachers of Grade 8B3.
+
+Never hardcode class or teacher options.
+
+### Registration workflow
+
+1. Student completes the form.
+2. Frontend validates the submitted information.
+3. Supabase securely processes the registration.
+4. A registration application is created.
+5. Application status becomes PENDING.
+6. Relevant administrators receive notifications.
+7. Assigned class administrators can review the application.
+8. Authorized administrators can approve, reject or request corrections.
+9. Once approved, the student's profile becomes active.
+10. Student is linked to the approved class and class teacher.
+
+Generate a unique registration reference for every application.
+
+Prevent duplicate student accounts.
+
+Do not store passwords in PostgreSQL. Use Supabase Authentication.
+
+Protect all identity documents and sensitive personal information.
+
+## B. TEACHER REGISTRATION
+
+Fields:
+
+- Full legal name
+- Employee ID
+- National ID / Iqama number
+- Date of birth
+- Phone number
+- Email address
+- Username
+- Password
+- Profile picture
+- Subject specialization
+- Requested classes
+- Class teacher assignment
+
+The teacher registration form must retrieve available classes and subjects from Supabase.
+
+An administrator must approve the teacher.
+
+After approval, administrators can assign:
+
+- Multiple classes
+- Multiple subjects
+- Class teacher responsibilities
+
+Example:
+
+Grade 8B3 → Sarah Marcus → Physics
+
+When students register for Grade 8B3, Sarah Marcus should appear as the class teacher.
+
+## C. PARENT REGISTRATION
+
+Fields:
+
+- Full legal name
+- National ID / Iqama number, if required
+- Phone number
+- Email
+- Username
+- Password
+- Relationship to child
+
+### Parent-child linking
+
+Parents must be able to link multiple children.
+
+Process:
+
+1. Parent enters a child's school username or unique registration reference.
+2. System locates the matching student.
+3. Parent submits a linking request.
+4. An authorized administrator verifies the relationship.
+5. The parent becomes linked to the student.
+
+Never ask parents for their children's passwords.
+
+Parents must only access information belonging to their verified children.
+
+## D. ADMINISTRATOR REGISTRATION
+
+Administrator accounts must be created or authorized by an existing Super Administrator.
+
+Never allow public users to become administrators through unrestricted registration.
+
+Fields:
+
+- Full legal name
+- Employee ID
+- National ID / Iqama number
+- Phone number
+- Email
+- Administrative department
+- Assigned classes
+- Username
+- Password
+
+Administrator levels:
+
+1. Super Administrator
+2. Academic Administrator
+3. Class Administrator
+4. Transport Administrator
+
+Permissions must be configurable.
+
+## E. BUS DRIVER REGISTRATION
+
+Fields:
+
+- Full legal name
+- Driver employee ID
+- National ID / Iqama number
+- Date of birth
+- Phone number
+- Email (optional)
+- Username
+- Password
+- Driver license number
+- License expiry date
+- License document
+- Profile picture
+- Requested bus number
+- Bus registration plate
+- Bus capacity
+- Requested route
+- Emergency contact
+
+All driver accounts must be reviewed and approved by a Transport Administrator.
+
+Only authorized administrators can assign buses and routes.
+
+---
+
+# 4. STUDENT DASHBOARD
+
+Students must have a minimal, learning-focused dashboard.
+
+### Navigation
+
+- Home Dashboard
+- Assignments
+- Class Notes
+- Calendar
+- Bus Tracker
+- Messages
+- Profile
+
+### Home dashboard
+
+Display:
+
+- Welcome message
+- Student name
+- Class and grade
+- Class teacher
+- Important announcements
+- Upcoming assignments
+- Today's timetable
+- Upcoming examinations
+- School events
+- Learning materials
+- Bus status
+
+### Assignments
+
+Each assignment must contain:
+
+- Title
+- Subject
+- Teacher
+- Instructions
+- Attachment
+- Assigned date
+- Submission deadline
+- Submission status
+- Feedback
+
+Statuses:
+
+- New
+- In Progress
+- Submitted
+- Reviewed
+- Overdue
+
+Students must be able to submit files and answers where enabled.
+
+### STUDENT LIVE BUS TRACKER
+
+This is one of the most important features.
+
+Students must be automatically linked to their assigned bus through the administrator's transport assignment.
+
+When the assigned driver starts a route:
+
+1. Supabase creates an active trip.
+2. The trip status changes to EN_ROUTE.
+3. Driver location sharing begins.
+4. The trip is associated with the assigned bus.
+5. Supabase Realtime broadcasts authorized location updates.
+6. The student's dashboard automatically displays a live map.
+7. The parent dashboard receives the same authorized information.
+
+The student map must show:
+
+- Current bus position
+- Route line
+- Starting point
+- Destination
+- Upcoming stops
+- Bus number
+- Driver name
+- Trip status
+- Estimated arrival time
+- Last location update
+
+When the driver ends the route:
+
+- Location sharing stops.
+- Trip status changes to COMPLETED.
+- The live map is removed from the active tracking area.
+- Trip history is retained.
+- Parents and students receive a notification.
+
+Students must only see their assigned bus.
+
+---
+
+# 5. TEACHER DASHBOARD
+
+### Navigation
+
+- Dashboard
+- My Classes
+- Assignments
+- Class Notes
+- Calendar
+- Attendance
+- Messages
+- Profile
+
+### Main dashboard widgets
+
+- Today's timetable
+- Assigned subjects
+- Assigned classes
+- Pending assignment reviews
+- Upcoming deadlines
+- Recent class activity
+- School announcements
+
+### Quick actions
+
+Create large, accessible buttons:
+
+- Post Class Note
+- Create Assignment
+- Upload Study Material
+- Create Announcement
+- Mark Attendance
+- Open Calendar
+
+### QUICK CLASS NOTES
+
+Teachers must be able to publish notes quickly.
+
+Form fields:
+
+- Select class
+- Select subject
+- Note title
+- Note content
+- Attachment
+- Visibility settings
+
+When published:
+
+- Save the note in Supabase.
+- Make it visible to the selected class.
+- Notify relevant students.
+- Notify parents if parent visibility is enabled.
+
+### ASSIGNMENTS
+
+Teachers can:
+
+- Create assignments.
+- Select classes.
+- Select subjects.
+- Upload attachments.
+- Set deadlines.
+- Enable submissions.
+- Review submitted work.
+- Provide feedback.
+- Update submission status.
+
+### CALENDAR
+
+Include:
+
+- Daily timetable
+- Weekly schedule
+- Examination dates
+- Assignment deadlines
+- School events
+- Meetings
+
+Calendar information must be synchronized with Supabase.
+
+---
+
+# 6. PARENT DASHBOARD
+
+### Navigation
+
+- Overview
+- My Children
+- Attendance
+- Homework
+- Bus Tracker
+- Announcements
+- Messages
+- Profile
+
+Parents must be able to switch between multiple linked children.
+
+Example:
+
+Child 1 — Grade 8B3
+Child 2 — Grade 6B11
+
+All displayed information must update when switching children.
+
+### Parent widgets
+
+- Child profile
+- Attendance overview
+- Homework status
+- Upcoming deadlines
+- Teacher announcements
+- School calendar
+- Bus information
+
+### LIVE BUS TRACKING
+
+Parents must be able to see:
+
+- Their child's assigned bus.
+- Current bus position.
+- Assigned route.
+- Upcoming stops.
+- Estimated arrival.
+- Current trip status.
+
+Send notifications when:
+
+- Bus starts route.
+- Bus approaches the assigned stop.
+- Child boards.
+- Child is marked as dropped off.
+- Trip is completed.
+
+Parents cannot edit academic records or access unrelated students.
+
+---
+
+# 7. BUS DRIVER DASHBOARD
+
+Build a driver-focused interface with large buttons and simple controls.
+
+### Navigation
+
+- Driver Portal
+- Route
+- Live Map
+- Student Attendance
+- Roadblocks
+- Dispatch & Notices
+- Trip History
+
+### DRIVER OVERVIEW
+
+Display:
+
+- Driver name
+- Assigned bus
+- Registration plate
+- Assigned route
+- Bus capacity
+- Number of passengers
+- Current trip status
+- Next stop
+
+### START ROUTE
+
+Before starting, show a confirmation screen.
+
+Display:
+
+- Starting location
+- Destination
+- Assigned stops
+- Assigned bus
+- Passenger list
+
+When START ROUTE is pressed:
+
+1. Validate driver authentication.
+2. Validate driver approval.
+3. Verify bus assignment.
+4. Verify route assignment.
+5. Request location permissions.
+6. Create a trip record through a secure Supabase operation.
+7. Set status to EN_ROUTE.
+8. Start authorized location updates.
+9. Broadcast updates to authorized dashboards.
+10. Send notifications.
+
+### LIVE GPS TRACKING
+
+Use the Geolocation API with appropriate location permissions.
+
+Send location information to Supabase through a secure Edge Function or authorized database operation.
+
+Suggested location data:
+
+- Trip ID
+- Latitude
+- Longitude
+- Timestamp
+- Accuracy
+- Speed, if available
+
+Implement:
+- Configurable location update intervals.
+- Duplicate update prevention.
+- Stale location detection.
+- Network reconnect handling.
+- GPS permission error handling.
+
+Do not pretend that browser location tracking can continue indefinitely after the browser or device closes. Where background tracking is required, implement an appropriate supported mobile application or background-location solution.
+
+### STUDENT ATTENDANCE
+
+Display assigned students with:
+
+- Name
+- Class
+- Pickup stop
+- Attendance status
+
+Statuses:
+
+- Waiting at Stop
+- Boarded
+- Dropped Off
+- Absent Today
+
+Actions:
+
+- Mark Boarded
+- Mark Dropped Off
+- Mark Absent
+- Board All Waiting
+- Drop Off All Boarded
+
+Include student search and stop filters.
+
+Every update must synchronize with authorized parent and administrator dashboards.
+
+### ROADBLOCK REPORTING
+
+Allow drivers to report:
+
+- Traffic
+- Road closures
+- Accidents
+- Route obstructions
+- Delays
+
+Reports must appear in the Transport Administrator dashboard.
+
+### END ROUTE
+
+When END ROUTE is pressed:
+
+1. Request confirmation.
+2. Stop GPS transmission.
+3. Complete the active trip.
+4. Save end time.
+5. Preserve trip history.
+6. Notify relevant parents and students.
+7. Update administrative dashboards.
+
+Prevent duplicate or unauthorized trip completion.
+
+---
+
+# 8. ADMINISTRATOR DASHBOARD
+
+The administrator dashboard is the control center of EduHub.
+
+### Navigation
+
+- Overview
+- Students
+- Teachers
+- Parents
+- Classes
+- Registrations
+- Transport
+- Announcements
+- Reports
+- Settings
+
+### OVERVIEW
+
+Display real database statistics:
+
+- Total students
+- Total teachers
+- Total parents
+- Total administrators
+- Active buses
+- Active drivers
+- Pending applications
+- Active trips
+- Attendance statistics
+
+Do not hardcode these numbers.
+
+### STUDENT MANAGEMENT
+
+Administrators can:
+
+- View students.
+- Search students.
+- Filter by grade and class.
+- Approve registrations.
+- Reject applications.
+- Request corrections.
+- Edit profiles.
+- Assign classes.
+- Assign class teachers.
+- Assign buses.
+- Assign pickup and drop-off stops.
+- Link parents.
+- Suspend accounts.
+
+### CLASS MANAGEMENT
+
+Administrators can create and manage:
+
+- Grade
+- Class
+- Division
+- Academic year
+- Class teacher
+- Subjects
+- Student capacity
+
+Example:
+
+Grade 8:
+- 8B1
+- 8B2
+- 8B3
+
+Every class must have a student roster and associated teachers.
+
+### TEACHER MANAGEMENT
+
+Administrators can:
+
+- Approve teachers.
+- Create teacher accounts.
+- Assign subjects.
+- Assign multiple classes.
+- Set class teacher responsibilities.
+- Manage schedules.
+- Suspend or reactivate accounts.
+
+### PARENT MANAGEMENT
+
+Administrators can:
+
+- Review parent applications.
+- Approve parent-child linking requests.
+- View associated children.
+- Remove incorrect relationships.
+- Manage accounts.
+
+### TRANSPORT MANAGEMENT
+
+Create a comprehensive transport control center.
+
+Administrators can:
+
+- Register buses.
+- Edit bus details.
+- Assign registration plates.
+- Set capacity.
+- Register drivers.
+- Assign drivers to buses.
+- Create routes.
+- Add stops.
+- Assign students to buses.
+- Assign pickup and drop-off stops.
+- View active trips.
+- View all authorized buses on a live map.
+- View trip history.
+- Monitor delays.
+- Review roadblock reports.
+
+Provide an assignment workflow:
+
+STUDENT → BUS → ROUTE → PICKUP STOP → DROP-OFF STOP
+
+All changes must update connected dashboards.
+
+### REGISTRATION APPROVAL CENTER
+
+Create a dedicated review interface.
+
+Display:
+
+- Applicant name
+- Requested role
+- Registration reference
+- Requested class
+- Submission date
+- Application status
+- Assigned administrator
+
+Statuses:
+
+- Pending
+- Under Review
+- Changes Requested
+- Approved
+- Rejected
+
+Multiple administrators may review applications, but concurrent approval must be prevented.
+
+Maintain a complete audit trail of administrative actions.
+
+---
+
+# 9. SUPABASE DATABASE ARCHITECTURE
+
+Build a normalized PostgreSQL database.
+
+Do not create a single giant table containing all application information.
+
+Use UUID primary keys, foreign keys, indexes, timestamps and appropriate constraints.
+
+### REQUIRED TABLES
+
+Identity and access:
+- profiles
+- user_roles
+- admin_permissions
+
+Academic:
+- students
+- teachers
+- parents
+- classes
+- subjects
+- class_teachers
+- teacher_class_assignments
+- student_class_enrollments
+
+Registration:
+- registration_applications
+- registration_reviews
+- parent_link_requests
+
+Learning:
+- assignments
+- assignment_classes
+- assignment_submissions
+- class_notes
+- announcements
+- school_events
+- timetables
+
+Attendance:
+- student_attendance
+- class_attendance
+
+Transport:
+- drivers
+- buses
+- routes
+- route_stops
+- student_transport_assignments
+- trips
+- trip_locations
+- passenger_attendance
+- roadblock_reports
+
+Communication:
+- notifications
+- notification_preferences
+- messages
+
+Security:
+- audit_logs
+
+### DATABASE RELATIONSHIPS
+
+A student belongs to an approved class enrollment.
+
+A class can have multiple teachers.
+
+A teacher can teach multiple classes.
+
+A class can have one designated class teacher per academic year.
+
+A parent can be linked to multiple students.
+
+A student can have multiple authorized guardians.
+
+A bus has an assigned driver and route.
+
+A route contains multiple stops.
+
+A student has a transport assignment.
+
+A driver can have multiple historical trips.
+
+A bus can have multiple historical trips.
+
+A trip belongs to one driver, one bus and one route.
+
+A trip has multiple location records.
+
+A trip has multiple passenger attendance records.
+
+Use proper foreign keys and enforce referential integrity.
+
+---
+
+# 10. SUPABASE REALTIME ARCHITECTURE
+
+Realtime is essential to EduHub.
+
+Enable Realtime only on the necessary tables.
+
+Required subscriptions:
+
+### Student dashboard
+- Student's assignments
+- Student's announcements
+- Student's class notes
+- Student's attendance
+- Assigned bus trip updates
+- Authorized bus location updates
+
+### Teacher dashboard
+- Assignment submissions
+- Class announcements
+- Class activity
+- Relevant notifications
+
+### Parent dashboard
+- Linked children's attendance
+- Linked children's assignments
+- Linked children's notifications
+- Assigned bus location
+- Passenger attendance updates
+
+### Driver dashboard
+- Active trip information
+- Assigned passenger information
+- Transport notices
+
+### Administrator dashboard
+- New registration applications
+- Approval changes
+- Student enrollment changes
+- Active bus trips
+- Roadblock reports
+- Attendance updates
+
+Use Supabase Realtime Postgres Changes or Broadcast where appropriate.
+
+For high-frequency bus location updates, prefer a scalable location broadcasting strategy instead of sending unnecessary database updates to every user.
+
+Always validate access to real-time channels.
+
+---
+
+# 11. SUPABASE AUTHENTICATION
+
+Implement authentication using Supabase Auth.
+
+### LOGIN
+
+Support:
+- Username or email
+- Password
+- Forgot password
+- Google sign-in, if configured
+
+If users log in using usernames, resolve the username securely to the correct authentication identity through a trusted backend function.
+
+Never expose service-role keys to the frontend.
+
+### REGISTRATION
+
+Use Supabase Auth for credentials.
+
+Use a secure Edge Function for privileged user provisioning and approval.
+
+Do not create privileged users directly from an untrusted frontend.
+
+After successful login:
+
+1. Retrieve the authenticated user's profile.
+2. Retrieve their verified role.
+3. Verify their account status.
+4. Load authorized permissions.
+5. Redirect to the correct dashboard.
+
+Pending users must see an application status screen.
+
+Suspended users must see an access-restricted screen.
+
+Never trust frontend role selection as proof of authorization.
+
+---
+
+# 12. ROW LEVEL SECURITY — MANDATORY
+
+Enable Row Level Security on every sensitive table.
+
+Implement policies based on authenticated identity and verified relationships.
+
+### Students
+Can access their own profile and authorized class information.
+
+### Teachers
+Can access assigned classes and authorized student information.
+
+### Parents
+Can access only verified linked children's information.
+
+### Drivers
+Can access their assigned bus, route and authorized trip information.
+
+### Administrators
+Can access information according to their assigned administrative permissions.
+
+### Super Administrators
+Can manage the complete school system.
+
+Important:
+
+- Do not rely on hidden frontend buttons for security.
+- Enforce permissions inside PostgreSQL and Edge Functions.
+- Protect private storage buckets.
+- Validate file upload types and sizes.
+- Protect identity documents.
+- Never expose sensitive Iqama information to unauthorized users.
+- Do not expose passwords or authentication tokens.
+- Record important privileged operations in audit_logs.
+
+Use server-side authorization for account creation, approval, role changes and trip control.
+
+---
+
+# 13. NOTIFICATIONS
+
+Create a centralized notification system.
+
+Each notification should have:
+
+- Notification ID
+- Recipient ID
+- Notification type
+- Title
+- Message
+- Related record ID
+- Created timestamp
+- Read status
+
+Examples:
+
+Student receives:
+- New homework
+- New class note
+- Important school notice
+- Bus route started
+- Bus approaching stop
+
+Parent receives:
+- Child's new assignment
+- Attendance update
+- Bus route started
+- Bus approaching pickup stop
+- Child marked as dropped off
+
+Teacher receives:
+- New student submission
+- Administrative notice
+- Class updates
+
+Administrator receives:
+- New registrations
+- Parent linking requests
+- Driver applications
+- Roadblock reports
+- Transport alerts
+
+Driver receives:
+- Route changes
+- Transport notices
+- Administrative instructions
+
+Use database-backed notifications with Realtime updates.
+
+Add push notifications through a supported notification service where configured.
+
+---
+
+# 14. STORAGE ARCHITECTURE
+
+Create separate private and public storage buckets where appropriate.
+
+Suggested buckets:
+
+- profile-images
+- student-documents
+- teacher-documents
+- driver-documents
+- class-materials
+- assignment-attachments
+- announcement-media
+
+Sensitive documents must remain private.
+
+Use signed URLs or authorized download mechanisms.
+
+Never make student identity documents publicly accessible.
+
+Implement upload validation and access policies.
+
+---
+
+# 15. DESIGN AND USER EXPERIENCE
+
+Follow the provided screenshots.
+
+Maintain the existing EduHub visual identity.
+
+### Design language
+
+- Professional educational platform.
+- White and light-grey backgrounds.
+- Deep navy blue primary color.
+- Blue-to-purple gradient highlights.
+- Soft shadows.
+- Rounded cards.
+- Thin borders.
+- Clear typography.
+- Balanced whitespace.
+- Smooth animations.
+- Responsive layouts.
+
+Keep the existing split-screen login composition.
+
+### DASHBOARD NAVIGATION
+
+Student:
+- Home Dashboard
+- Assignments
+- Class Notes
+- Calendar
+- Bus Tracker
+- Messages
+- Profile
+
+Teacher:
+- Dashboard
+- My Classes
+- Assignments
+- Class Notes
+- Calendar
+- Attendance
+- Messages
+
+Parent:
+- Overview
+- My Children
+- Attendance
+- Homework
+- Bus Tracker
+- Announcements
+- Messages
+
+Administrator:
+- Overview
+- Students
+- Teachers
+- Parents
+- Classes
+- Registrations
+- Transport
+- Announcements
+- Reports
+- Settings
+
+Driver:
+- Driver Portal
+- Route
+- Live Map
+- Student Attendance
+- Roadblocks
+- Dispatch & Notices
+- Trip History
+
+Do not display unnecessary information to users.
+
+Maintain consistent component styling across all five dashboards.
+
+---
+
+# 16. ERROR HANDLING AND RELIABILITY
+
+Implement proper loading, empty, success and error states.
+
+Examples:
+
+- No assignments available.
+- No active bus route.
+- Registration awaiting approval.
+- No linked children.
+- No students assigned to the bus.
+- Location permission denied.
+- Internet connection lost.
+- Supabase connection failed.
+- Session expired.
+
+Never silently fail.
+
+Display useful error messages and allow appropriate retries.
+
+Use optimistic UI updates only when they can be safely reconciled with the database.
+
+Prevent duplicate submissions and conflicting administrative operations.
+
+---
+
+# 17. IMPLEMENTATION PHASES
+
+Build the application systematically.
+
+Do not attempt to simulate completion by creating all the screens without their backend functionality.
+
+### Phase 1 — Foundation
+- Inspect existing code.
+- Configure Supabase.
+- Set up environment variables.
+- Create database schema.
+- Create migrations.
+- Configure authentication.
+- Implement profiles and roles.
+- Enable RLS.
+
+### Phase 2 — Registration
+- Five registration forms.
+- Application submissions.
+- Verification workflows.
+- Administrator approval.
+- Account activation.
+
+### Phase 3 — Academic System
+- Classes.
+- Teachers.
+- Students.
+- Parent linking.
+- Assignments.
+- Class notes.
+- Calendar.
+- Attendance.
+
+### Phase 4 — Transport System
+- Bus registration.
+- Driver management.
+- Route creation.
+- Stop management.
+- Student transport assignments.
+- Driver trip management.
+- Live GPS.
+- Student and parent maps.
+- Passenger attendance.
+
+### Phase 5 — Notifications
+- Database notifications.
+- Realtime subscriptions.
+- Push notifications.
+- Parent alerts.
+
+### Phase 6 — Finalization
+- Security testing.
+- RLS testing.
+- Database relationship testing.
+- UI responsiveness.
+- Error handling.
+- Performance optimization.
+
+---
+
+# 18. SUPABASE PROJECT CONFIGURATION
+
+Prepare a clean Supabase integration.
+
+Use environment variables:
+
+VITE_SUPABASE_URL=
+VITE_SUPABASE_ANON_KEY=
+
+Use the current recommended Supabase publishable key if the project uses the newer key format.
+
+Never expose the Supabase service-role key in frontend code.
+
+Store privileged secrets only in secure server-side environment variables.
+
+Create:
+
+- Supabase client initialization.
+- Database types.
+- Database migrations.
+- Edge Functions.
+- RLS policies.
+- Storage policies.
+- Realtime configuration.
+- Seed data for testing.
+
+Create an organized structure such as:
+
+src/
+  components/
+  pages/
+  layouts/
+  hooks/
+  contexts/
+  services/
+    supabase/
+    auth/
+    students/
+    teachers/
+    parents/
+    admins/
+    transport/
+    notifications/
+  types/
+  utils/
+
+supabase/
+  migrations/
+  functions/
+    register-user/
+    approve-registration/
+    link-parent-student/
+    start-trip/
+    update-trip-location/
+    end-trip/
+    send-notification/
+  seed.sql
+
+Adapt this structure to the existing project instead of blindly duplicating files.
+
+---
+
+# 19. FINAL ACCEPTANCE CRITERIA
+
+The application is not complete until the following workflows actually work.
+
+TEST 1:
+A student submits a registration application. An administrator sees it, approves it, and the student can log in.
+
+TEST 2:
+A teacher is assigned to Grade 8B3. A student registering for Grade 8B3 can select that teacher.
+
+TEST 3:
+A teacher publishes an assignment for Grade 8B3. Students in that class see it automatically.
+
+TEST 4:
+A parent submits a child-linking request. An administrator verifies it. The parent can access that child's dashboard information.
+
+TEST 5:
+An administrator creates a bus, assigns a driver and creates a route.
+
+TEST 6:
+An administrator assigns students to the bus and their individual pickup stops.
+
+TEST 7:
+The driver logs in and presses START ROUTE. All assigned students and linked parents see the live bus map.
+
+TEST 8:
+The driver updates passenger attendance. Authorized parents and administrators receive the updates.
+
+TEST 9:
+The driver presses END ROUTE. Live location sharing stops and the trip is recorded.
+
+TEST 10:
+A student attempts to access another student's private information. Supabase RLS must deny access.
+
+TEST 11:
+A normal user attempts to create an administrator account. The backend must reject unauthorized role elevation.
+
+TEST 12:
+An administrator changes a student's class. The student's class, teacher and relevant dashboard information update correctly.
+
+---
+
+# FINAL DEVELOPMENT DIRECTIVE
+
+Build EduHub as a real, production-oriented school management platform.
+
+Prioritize:
+1. Correct database architecture.
+2. Secure authentication and permissions.
+3. Reliable relationships between users.
+4. Functional registration and verification.
+5. Real-time bus tracking.
+6. Functional academic workflows.
+7. Clean and consistent UI.
+
+Do not sacrifice backend correctness for visual appearance.
+
+Do not replace real functionality with static mock data.
+
+Do not claim a feature works until it has been implemented and tested.
+
+Before finishing, provide:
+- A summary of implemented features.
+- Database migration status.
+- Supabase configuration requirements.
+- Edge Functions created.
+- RLS policies implemented.
+- Features requiring external API keys.
+- Known limitations.
+- A practical testing checklist.
+
+**The final result should feel like one unified school ecosystem, not five separate applications.**

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useApp } from "../AppContext";
+import { GeminiLiveVoice } from "./GeminiLiveVoice";
 import { 
   Sparkles, 
   BookOpen, 
@@ -19,7 +20,8 @@ import {
   ChevronRight,
   Calendar,
   Send,
-  MessageSquare
+  MessageSquare,
+  Radio
 } from "lucide-react";
 
 // Portable lightweight Markdown parser
@@ -67,8 +69,8 @@ export const AIAssistant: React.FC = () => {
     triggerPushSimulation 
   } = useApp();
 
-  // Active AI Tool tab - default to Socrates chatbot
-  const [activeTab, setActiveTab] = useState<"socrates" | "explain" | "summary" | "flashcard" | "quiz" | "scheduler">("socrates");
+  // Active AI Tool tab - default to Gemini Live Voice
+  const [activeTab, setActiveTab] = useState<"live" | "socrates" | "explain" | "summary" | "flashcard" | "quiz" | "scheduler">("live");
   const [loading, setLoading] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
 
@@ -217,7 +219,7 @@ export const AIAssistant: React.FC = () => {
   // Import high academic cards to the persistent student deck folder
   const handleImportFC = (q: string, a: string) => {
     if (!cardSubjectId) {
-      alert("Please choose a Course target under Spaced Card Generator before importing.");
+      triggerPushSimulation("⚠️ Subject Necessary", "Please choose a Course target under Spaced Card Generator before importing.");
       return;
     }
     addFlashcard({
@@ -264,6 +266,21 @@ export const AIAssistant: React.FC = () => {
 
       {/* 2. TAB CONTROLS NAVIGATION */}
       <div className="flex bg-slate-100/80 dark:bg-slate-950 p-1.5 rounded-2xl border border-slate-205 dark:border-slate-900 shrink-0 font-sans text-xs font-bold leading-none select-none max-w-5xl mx-auto flex-wrap gap-1 md:gap-0 justify-center">
+        <button
+          onClick={() => { setActiveTab("live"); setErrorText(null); }}
+          className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl cursor-pointer transition-all ${
+            activeTab === "live" 
+              ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/20" 
+              : "text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-white"
+          }`}
+        >
+          <Radio className="h-3.5 w-3.5 text-emerald-400 animate-pulse" /> 
+          <span>Gemini 3.8 Live Voice</span>
+          <span className="px-1.5 py-0.5 text-[9px] rounded-full bg-white/20 text-white font-extrabold uppercase">
+            Live
+          </span>
+        </button>
+
         <button
           onClick={() => { setActiveTab("socrates"); setErrorText(null); }}
           className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl cursor-pointer transition-all ${
@@ -331,8 +348,13 @@ export const AIAssistant: React.FC = () => {
         </button>
       </div>
 
-      {/* 3. SPLIT MAIN AREA: FORMS CONTROLS + RESULT DISPLAY */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      {activeTab === "live" ? (
+        <div className="w-full">
+          <GeminiLiveVoice />
+        </div>
+      ) : (
+        /* 3. SPLIT MAIN AREA: FORMS CONTROLS + RESULT DISPLAY */
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         
         {/* LEFT COLUMN: ACTIVE CONTROL FORM (COL 4) */}
         <div className="lg:col-span-4 bg-white dark:bg-slate-900 border border-slate-205 dark:border-slate-800 p-6 rounded-[2.5rem] shadow-3xs flex flex-col justify-between text-left">
@@ -900,6 +922,7 @@ export const AIAssistant: React.FC = () => {
 
         </div>
       </div>
+      )}
 
     </div>
   );
